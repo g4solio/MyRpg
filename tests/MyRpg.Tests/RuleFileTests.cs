@@ -12,7 +12,7 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 3: unknown key 'ad'; expected one of: add, floor, if.");
+            .WithMessage("rules, line 3: unknown key 'ad'; expected one of: add, at_least, if.");
     }
 
     [Test]
@@ -21,11 +21,11 @@ public class RuleFileTests
         var parsing = () => Rulebook.Parse("""
             name: Belt
             sheet:
-              Strength: { add: 2, floor: 21 }
+              Strength: { add: 2, at_least: 21 }
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 3: expected exactly one of: add, floor.");
+            .WithMessage("rules, line 3: expected exactly one of: add, at_least.");
     }
 
     [Test]

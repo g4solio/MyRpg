@@ -12,21 +12,13 @@ namespace MyRpg.Rules;
 ///   Constitution: { add: 2 }
 /// </code>
 /// A bare formula is short for "add", so <c>AC: 10 + DexterityMod</c> works too.
-/// Besides "add" there is "floor": the value is never lower than this.
+/// Besides "add" there is "at_least": the value is never lower than this.
 /// Any line can carry an "if": <c>Dexterity: { add: 2, if: Level >= 2 }</c>.
 /// A class has "levels" instead of "sheet", and every level becomes a layer of its own, like "Paladin 2".
 /// Several layers can share one file when separated by "---".
 /// </summary>
 internal class RuleFile
 {
-    private const string Condition = "if";
-
-    private static readonly Dictionary<string, Operation> Operations = new()
-    {
-        ["add"] = Operation.Add,
-        ["floor"] = Operation.Floor,
-    };
-
     private readonly string _file;
 
     private RuleFile(string file)
@@ -109,16 +101,16 @@ internal class RuleFile
         if (node is YamlScalarNode)
             return new FormulaRule(value, Operation.Add, Formula(node));
 
-        var options = Mapping(node, [.. Operations.Keys, Condition]);
-        var operations = options.Children.Where(option => Operations.ContainsKey(Text(option.Key))).ToList();
+        var options = Mapping(node, [.. Keywords.Operations.Keys, Keywords.Condition]);
+        var operations = options.Children.Where(option => Keywords.Operations.ContainsKey(Text(option.Key))).ToList();
 
         if (operations.Count != 1)
-            throw Problem(options, $"expected exactly one of: {string.Join(", ", Operations.Keys)}.");
+            throw Problem(options, $"expected exactly one of: {string.Join(", ", Keywords.Operations.Keys)}.");
 
         var (operation, amount) = operations.Single();
-        var condition = options.Children.TryGetValue(Condition, out var formula) ? Formula(formula) : null;
+        var condition = options.Children.TryGetValue(Keywords.Condition, out var formula) ? Formula(formula) : null;
 
-        return new FormulaRule(value, Operations[Text(operation)], Formula(amount), condition);
+        return new FormulaRule(value, Keywords.Operations[Text(operation)], Formula(amount), condition);
     }
 
     private Formula Formula(YamlNode node)

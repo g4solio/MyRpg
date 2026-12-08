@@ -76,7 +76,7 @@ public class SheetEngineTests
     }
 
     [Test]
-    public void FloorRaisesAValueThatIsLower()
+    public void AtLeastRaisesAValueThatIsLower()
     {
         var rules = Rulebook.Parse("""
             name: Base
@@ -85,7 +85,7 @@ public class SheetEngineTests
             ---
             name: Belt of Giant Strength
             sheet:
-              Strength: { floor: 21 }
+              Strength: { at_least: 21 }
             """);
         var character = new Character(rules.Layer("Base"));
         character.Add(rules.Layer("Belt of Giant Strength"));
@@ -107,7 +107,7 @@ public class SheetEngineTests
             ---
             name: Belt of Giant Strength
             sheet:
-              Strength: { floor: 21 }
+              Strength: { at_least: 21 }
             ---
             name: Blessing
             sheet:
@@ -125,7 +125,7 @@ public class SheetEngineTests
                 ("Base", Operation.Add, 0),
                 ("Player", Operation.Add, 18),
                 ("Blessing", Operation.Add, 2),
-                ("Belt of Giant Strength", Operation.Floor, 21));
+                ("Belt of Giant Strength", Operation.AtLeast, 21));
     }
 
     [Test]

@@ -15,7 +15,7 @@ public record FormulaRule(string Value, Operation Operation, Formula Amount, For
 
     public override string ToString()
     {
-        var rule = $"{Value}: {Operation.ToString().ToLowerInvariant()} {Amount}";
-        return Condition == null ? rule : $"{rule} if {Condition}";
+        var rule = $"{Value}: {Keywords.Of(Operation)} {Amount}";
+        return Condition == null ? rule : $"{rule} {Keywords.Condition} {Condition}";
     }
 }

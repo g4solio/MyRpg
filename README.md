@@ -31,13 +31,13 @@ sheet:
   HP: 10 + ConstitutionMod
 ```
 
-Besides `add` there is `floor`, for a value that is never lower than something,
+Besides `add` there is `at_least`, for a value that is never lower than something,
 and any line can have an `if`:
 
 ```yaml
 name: Belt of Giant Strength
 sheet:
-  Strength: { floor: 21 }
+  Strength: { at_least: 21 }
   Athletics: { add: 1, if: Level >= 5 }
 ```
 

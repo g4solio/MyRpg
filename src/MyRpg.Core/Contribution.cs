@@ -9,7 +9,7 @@ public record Contribution(string Source, Operation Operation, double Amount, IR
     internal double ApplyTo(double total) => Operation switch
     {
         Operation.Add => total + Amount,
-        Operation.Floor => Math.Max(total, Amount),
+        Operation.AtLeast => Math.Max(total, Amount),
         _ => throw new ArgumentOutOfRangeException(nameof(Operation), Operation, "Unknown operation.")
     };
 }

@@ -1,3 +1,0 @@
-﻿function Calculate()
-    return {}  
-end 

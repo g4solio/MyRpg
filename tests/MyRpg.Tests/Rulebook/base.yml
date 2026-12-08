@@ -1,0 +1,29 @@
+# The values every character has.
+# A bare formula is where a value starts; the other layers add to it.
+name: Base
+sheet:
+  Level: 0
+
+  # Entered by the player.
+  Strength: 0
+  Dexterity: 0
+  Constitution: 0
+  Intelligence: 0
+  Wisdom: 0
+  Charisma: 0
+  AcrobaticsProficiency: 0
+  AthleticsProficiency: 0
+
+  StrengthMod: floor((Strength - 10) / 2)
+  DexterityMod: floor((Dexterity - 10) / 2)
+  ConstitutionMod: floor((Constitution - 10) / 2)
+  IntelligenceMod: floor((Intelligence - 10) / 2)
+  WisdomMod: floor((Wisdom - 10) / 2)
+  CharismaMod: floor((Charisma - 10) / 2)
+
+  Proficiency: floor(2 + (Level - 1) / 4)
+  AC: 10 + DexterityMod
+  HP: 10 + ConstitutionMod
+
+  Acrobatics: DexterityMod + AcrobaticsProficiency * Proficiency
+  Athletics: StrengthMod + AthleticsProficiency * Proficiency

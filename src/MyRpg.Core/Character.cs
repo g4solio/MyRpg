@@ -33,5 +33,5 @@ public class Character
     }
 
     private Layer EnteredByPlayer() =>
-        new("Player", _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList());
+        new("Player", _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList(), []);
 }

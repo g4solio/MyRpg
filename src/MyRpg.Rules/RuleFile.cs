@@ -14,7 +14,9 @@ namespace MyRpg.Rules;
 /// A bare formula is short for "add", so <c>AC: 10 + DexterityMod</c> works too.
 /// Besides "add" there is "at_least": the value is never lower than this.
 /// Any line can carry an "if": <c>Dexterity: { add: 2, if: Level >= 2 }</c>.
-/// A class has "levels" instead of "sheet", and every level becomes a layer of its own, like "Paladin 2".
+/// Next to "sheet", "features" lists what the layer lets the character do, as <c>Name: description</c>.
+/// A class has "levels" instead, and every level becomes a layer of its own, like "Monk 2",
+/// with its own "sheet" and "features". Each level adds 1 to Level and to the class level, like MonkLevel.
 /// Several layers can share one file when separated by "---".
 /// </summary>
 internal class RuleFile
@@ -49,33 +51,32 @@ internal class RuleFile
 
     private IEnumerable<Layer> Layers(YamlNode document)
     {
-        var layer = Mapping(document, "name", "sheet", "levels");
-        var name = Text(Required(layer, "name"));
-        var hasSheet = layer.Children.TryGetValue("sheet", out var sheet);
-        var hasLevels = layer.Children.TryGetValue("levels", out var levels);
+        var layer = Mapping(document, Keywords.Name, Keywords.Sheet, Keywords.Features, Keywords.Levels);
+        var name = Text(Required(layer, Keywords.Name));
 
-        if (hasSheet && hasLevels)
-            throw Problem(layer, "use either 'sheet' or 'levels', not both.");
+        if (!layer.Children.TryGetValue(Keywords.Levels, out var levels))
+            return [ReadLayer(name, layer)];
 
-        if (hasLevels)
-            return Levels(name, levels!);
+        if (layer.Children.Count > 2)
+            throw Problem(layer, "a class has only 'name' and 'levels'; 'sheet' and 'features' go inside a level.");
 
-        return [new Layer(name, hasSheet ? Rules(sheet!) : [])];
+        return Levels(name, levels);
     }
 
     private IEnumerable<Layer> Levels(string className, YamlNode node)
     {
-        var rulesByLevel = Mapping(node).Children.ToDictionary(
-            level => LevelNumber(level.Key),
-            level => LevelRules(level.Value));
-
-        var topLevel = rulesByLevel.Keys.DefaultIfEmpty().Max();
+        var levels = Mapping(node).Children.ToDictionary(level => LevelNumber(level.Key), level => level.Value);
+        var topLevel = levels.Keys.DefaultIfEmpty().Max();
+        var classLevel = className.Replace(" ", "") + "Level";
 
         // A level the file skips still counts as a level.
         for (var level = 1; level <= topLevel; level++)
         {
-            var rules = rulesByLevel.GetValueOrDefault(level, []);
-            yield return new Layer($"{className} {level}", [new ConstantRule("Level", 1), .. rules]);
+            yield return ReadLayer(
+                $"{className} {level}",
+                LevelContent(levels.GetValueOrDefault(level)),
+                new ConstantRule("Level", 1),
+                new ConstantRule(classLevel, 1));
         }
     }
 
@@ -84,14 +85,23 @@ internal class RuleFile
             ? level
             : throw Problem(node, "a level must be a number, starting from 1.");
 
-    private IReadOnlyList<IRule> LevelRules(YamlNode node)
-    {
-        if (node is YamlScalarNode { Value: "" })
-            return [];
+    private YamlMappingNode LevelContent(YamlNode? node) =>
+        node is null or YamlScalarNode { Value: "" }
+            ? new YamlMappingNode()
+            : Mapping(node, Keywords.Sheet, Keywords.Features);
 
-        var level = Mapping(node, "sheet");
-        return level.Children.TryGetValue("sheet", out var sheet) ? Rules(sheet) : [];
+    private Layer ReadLayer(string name, YamlMappingNode content, params IRule[] counters)
+    {
+        var rules = content.Children.TryGetValue(Keywords.Sheet, out var sheet) ? Rules(sheet) : [];
+        var features = content.Children.TryGetValue(Keywords.Features, out var list) ? Features(list, name) : [];
+
+        return new Layer(name, [.. counters, .. rules], features);
     }
+
+    private IReadOnlyList<Feature> Features(YamlNode features, string source) =>
+        Mapping(features).Children
+            .Select(line => new Feature(Text(line.Key), Text(line.Value), source))
+            .ToList();
 
     private IReadOnlyList<IRule> Rules(YamlNode sheet) =>
         Mapping(sheet).Children.Select(line => Rule(Text(line.Key), line.Value)).ToList();

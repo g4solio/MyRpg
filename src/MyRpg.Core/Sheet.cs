@@ -16,6 +16,9 @@ public class Sheet
         ? ValueOrZero(value)
         : throw new KeyNotFoundException($"The sheet has no value named '{value}'.");
 
+    /// <summary>What the character can do, in the order the layers grant it.</summary>
+    public IReadOnlyList<Feature> Features { get; internal set; } = [];
+
     public bool Defines(string value) => _contributions.ContainsKey(value);
 
     /// <summary>

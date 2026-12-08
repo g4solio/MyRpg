@@ -5,6 +5,10 @@ namespace MyRpg.Rules;
 /// <summary>The words a rule file uses, in one place.</summary>
 internal static class Keywords
 {
+    public const string Name = "name";
+    public const string Sheet = "sheet";
+    public const string Features = "features";
+    public const string Levels = "levels";
     public const string Condition = "if";
 
     public static readonly IReadOnlyDictionary<string, Operation> Operations = new Dictionary<string, Operation>

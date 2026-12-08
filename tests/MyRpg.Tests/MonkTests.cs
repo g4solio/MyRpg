@@ -1,0 +1,129 @@
+namespace MyRpg.Tests;
+
+public class MonkTests
+{
+    // The Monk table of the SRD: level, proficiency bonus, Martial Arts die, ki points, Unarmored Movement.
+    [TestCase(1, 2, 4, 0, 0)]
+    [TestCase(2, 2, 4, 2, 10)]
+    [TestCase(3, 2, 4, 3, 10)]
+    [TestCase(4, 2, 4, 4, 10)]
+    [TestCase(5, 3, 6, 5, 10)]
+    [TestCase(6, 3, 6, 6, 15)]
+    [TestCase(7, 3, 6, 7, 15)]
+    [TestCase(8, 3, 6, 8, 15)]
+    [TestCase(9, 4, 6, 9, 15)]
+    [TestCase(10, 4, 6, 10, 20)]
+    [TestCase(11, 4, 8, 11, 20)]
+    [TestCase(12, 4, 8, 12, 20)]
+    [TestCase(13, 5, 8, 13, 20)]
+    [TestCase(14, 5, 8, 14, 25)]
+    [TestCase(15, 5, 8, 15, 25)]
+    [TestCase(16, 5, 8, 16, 25)]
+    [TestCase(17, 6, 10, 17, 25)]
+    [TestCase(18, 6, 10, 18, 30)]
+    [TestCase(19, 6, 10, 19, 30)]
+    [TestCase(20, 6, 10, 20, 30)]
+    public void Table(int level, int proficiency, int martialArtsDie, int kiPoints, int unarmoredMovement)
+    {
+        var sheet = Monk(level).Sheet;
+
+        sheet["Level"].Should().Be(level);
+        sheet["Proficiency"].Should().Be(proficiency);
+        sheet["MartialArtsDie"].Should().Be(martialArtsDie);
+        ValueOrZero(sheet, "KiPoints").Should().Be(kiPoints);
+        ValueOrZero(sheet, "UnarmoredMovement").Should().Be(unarmoredMovement);
+    }
+
+    [Test]
+    public void UnarmoredDefense()
+    {
+        var monk = Monk(1);
+        monk.Set("Dexterity", 16);
+        monk.Set("Wisdom", 14);
+
+        monk.Sheet["AC"].Should().Be(15, "10 + 3 Dexterity + 2 Wisdom");
+
+        monk.Set("WearingArmor", 1);
+        monk.Sheet["AC"].Should().Be(13, "in armor the Wisdom is lost: 10 + 3 Dexterity");
+    }
+
+    [Test]
+    public void UnarmoredMovement()
+    {
+        var monk = Monk(6);
+
+        monk.Sheet["Speed"].Should().Be(15, "no race yet, so 0 + 15");
+
+        monk.Set("WieldingShield", 1);
+        monk.Sheet["Speed"].Should().Be(0, "a shield takes the bonus away");
+    }
+
+    [Test]
+    public void HitPoints()
+    {
+        var firstLevel = Monk(1);
+        firstLevel.Set("Constitution", 14);
+
+        firstLevel.Sheet["HP"].Should().Be(10, "8 + 2 Constitution");
+
+        var fifthLevel = Monk(5);
+        fifthLevel.Set("Constitution", 14);
+
+        fifthLevel.Sheet["HP"].Should().Be(38, "8 + 4 levels * 5 + 5 levels * 2 Constitution");
+    }
+
+    [Test]
+    public void SavingThrows()
+    {
+        var monk = Monk(13);
+        monk.Set("Strength", 10);
+        monk.Set("Wisdom", 10);
+
+        monk.Sheet["StrengthSave"].Should().Be(5, "proficient: 0 + 5");
+        monk.Sheet["WisdomSave"].Should().Be(0, "not proficient");
+
+        monk.Add(TestRulebook.Dnd5e().Layer("Monk 14"));
+        monk.Sheet["WisdomSave"].Should().Be(5, "Diamond Soul: 0 + 5");
+    }
+
+    [Test]
+    public void Ki()
+    {
+        var monk = Monk(5);
+        monk.Set("Wisdom", 16);
+
+        monk.Sheet["KiSaveDC"].Should().Be(14, "8 + 3 proficiency + 3 Wisdom");
+        monk.Sheet["SlowFallReduction"].Should().Be(25, "5 * 5 levels");
+        Monk(1).Sheet.Defines("KiPoints").Should().BeFalse("ki comes at level 2");
+    }
+
+    [Test]
+    public void ExtraAttack()
+    {
+        Monk(4).Sheet["Attacks"].Should().Be(1);
+        Monk(5).Sheet["Attacks"].Should().Be(2);
+    }
+
+    [Test]
+    public void Features()
+    {
+        Monk(1).Sheet.Features.Select(feature => feature.Name)
+            .Should().Equal("Proficiencies", "Unarmored Defense", "Martial Arts");
+
+        Monk(2).Sheet.Features
+            .Should().Contain(feature => feature.Name == "Flurry of Blows" && feature.Source == "Monk 2");
+    }
+
+    private static Character Monk(int level)
+    {
+        var rules = TestRulebook.Dnd5e();
+        var monk = new Character(rules.Layer("Base"));
+
+        for (var monkLevel = 1; monkLevel <= level; monkLevel++)
+            monk.Add(rules.Layer($"Monk {monkLevel}"));
+
+        return monk;
+    }
+
+    private static double ValueOrZero(Sheet sheet, string value) => sheet.Defines(value) ? sheet[value] : 0;
+}

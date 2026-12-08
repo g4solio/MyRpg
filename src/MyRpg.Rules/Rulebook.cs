@@ -19,6 +19,7 @@ public class Rulebook
         foreach (var file in Directory.EnumerateFiles(folder, "*.yml", SearchOption.AllDirectories))
             rulebook.Add(RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file)));
 
+        rulebook.CheckChoices();
         return rulebook;
     }
 
@@ -27,8 +28,12 @@ public class Rulebook
     {
         var rulebook = new Rulebook();
         rulebook.Add(RuleFile.Read(yaml, "rules"));
+        rulebook.CheckChoices();
         return rulebook;
     }
+
+    /// <summary>The layers a choice offers.</summary>
+    public IEnumerable<Layer> Options(Choice choice) => _layers.Values.Where(choice.Allows);
 
     public Layer Layer(string name) =>
         _layers.TryGetValue(name, out var layer)
@@ -41,5 +46,16 @@ public class Rulebook
         foreach (var layer in layers)
             if (!_layers.TryAdd(layer.Name, layer))
                 throw new ArgumentException($"Two layers are named '{layer.Name}'.");
+    }
+
+    // A choice can offer layers of another file, so this waits until every file is read.
+    private void CheckChoices()
+    {
+        var known = _layers.Values.SelectMany(layer => new[] { layer.Name, layer.Group }).ToHashSet();
+
+        foreach (var choice in _layers.Values.SelectMany(layer => layer.Choices))
+        foreach (var name in choice.From.Where(name => !known.Contains(name)))
+            throw new ArgumentException(
+                $"{choice.Source} offers '{name}' for {choice.Name}, which is no layer and no group.");
     }
 }

@@ -1,0 +1,91 @@
+# Proficiency in each skill, as layers a choice can offer.
+# A choice offers some of them by name, or all of them with "from: Skill Proficiency".
+name: Acrobatics Proficiency
+group: Skill Proficiency
+sheet:
+  AcrobaticsProficiency: { at_least: 1 }
+---
+name: Animal Handling Proficiency
+group: Skill Proficiency
+sheet:
+  AnimalHandlingProficiency: { at_least: 1 }
+---
+name: Arcana Proficiency
+group: Skill Proficiency
+sheet:
+  ArcanaProficiency: { at_least: 1 }
+---
+name: Athletics Proficiency
+group: Skill Proficiency
+sheet:
+  AthleticsProficiency: { at_least: 1 }
+---
+name: Deception Proficiency
+group: Skill Proficiency
+sheet:
+  DeceptionProficiency: { at_least: 1 }
+---
+name: History Proficiency
+group: Skill Proficiency
+sheet:
+  HistoryProficiency: { at_least: 1 }
+---
+name: Insight Proficiency
+group: Skill Proficiency
+sheet:
+  InsightProficiency: { at_least: 1 }
+---
+name: Intimidation Proficiency
+group: Skill Proficiency
+sheet:
+  IntimidationProficiency: { at_least: 1 }
+---
+name: Investigation Proficiency
+group: Skill Proficiency
+sheet:
+  InvestigationProficiency: { at_least: 1 }
+---
+name: Medicine Proficiency
+group: Skill Proficiency
+sheet:
+  MedicineProficiency: { at_least: 1 }
+---
+name: Nature Proficiency
+group: Skill Proficiency
+sheet:
+  NatureProficiency: { at_least: 1 }
+---
+name: Perception Proficiency
+group: Skill Proficiency
+sheet:
+  PerceptionProficiency: { at_least: 1 }
+---
+name: Performance Proficiency
+group: Skill Proficiency
+sheet:
+  PerformanceProficiency: { at_least: 1 }
+---
+name: Persuasion Proficiency
+group: Skill Proficiency
+sheet:
+  PersuasionProficiency: { at_least: 1 }
+---
+name: Religion Proficiency
+group: Skill Proficiency
+sheet:
+  ReligionProficiency: { at_least: 1 }
+---
+name: Sleight of Hand Proficiency
+group: Skill Proficiency
+sheet:
+  SleightOfHandProficiency: { at_least: 1 }
+---
+name: Stealth Proficiency
+group: Skill Proficiency
+sheet:
+  StealthProficiency: { at_least: 1 }
+---
+name: Survival Proficiency
+group: Skill Proficiency
+sheet:
+  SurvivalProficiency: { at_least: 1 }

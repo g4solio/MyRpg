@@ -10,10 +10,11 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 ## What is here
 - `base.yml`: the values every character has (abilities, saves, skills, AC, HP).
+- `skills.yml`: proficiency in each skill, as layers a choice can offer. They share the group `Skill Proficiency`.
 - `classes/monk.yml`: the Monk, levels 1 to 20.
 
 ## Not modelled yet
-- Choices: skills, tools, ability score improvements and the monastic tradition are described in words; the player enters the result by hand.
+- Most choices: the Monk's two skills are a `choose`, but tools, ability score improvements and the monastic tradition are still described in words; the player enters the result by hand.
 - Equipment: armor and shield are two flags the player enters, `WearingArmor` and `WieldingShield`.
 - Multiclassing: a class gives its first-level hit points and saving throws even when it is not the first class.
 - Races, so `Speed` starts at 0.

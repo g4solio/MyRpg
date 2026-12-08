@@ -6,8 +6,12 @@ namespace MyRpg.Rules;
 internal static class Keywords
 {
     public const string Name = "name";
+    public const string Group = "group";
     public const string Sheet = "sheet";
     public const string Features = "features";
+    public const string Choose = "choose";
+    public const string Pick = "pick";
+    public const string From = "from";
     public const string Levels = "levels";
     public const string Condition = "if";
 

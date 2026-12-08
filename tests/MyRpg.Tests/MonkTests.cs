@@ -105,6 +105,25 @@ public class MonkTests
     }
 
     [Test]
+    public void Skills()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var monk = Monk(1);
+        monk.Set("Dexterity", 16);
+
+        var skills = monk.OpenChoices.Single();
+        skills.Name.Should().Be("Skills");
+        rules.Options(skills).Should().HaveCount(6, "the Monk picks from six of the eighteen skills");
+
+        monk.Choose(skills, rules.Layer("Acrobatics Proficiency"), rules.Layer("Stealth Proficiency"));
+
+        monk.Sheet["Acrobatics"].Should().Be(5, "3 Dexterity + 2 proficiency");
+        monk.Sheet["Stealth"].Should().Be(5, "3 Dexterity + 2 proficiency");
+        monk.Sheet["SleightOfHand"].Should().Be(3, "not picked: 3 Dexterity");
+        monk.OpenChoices.Should().BeEmpty();
+    }
+
+    [Test]
     public void Features()
     {
         Monk(1).Sheet.Features.Select(feature => feature.Name)

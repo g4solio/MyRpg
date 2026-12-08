@@ -48,6 +48,7 @@ public static class SheetEngine
         if (undefinedReads.Count > 0)
             throw new UndefinedValueException(undefinedReads);
 
+        sheet.Features = layers.SelectMany(layer => layer.Features).ToList();
         return sheet;
     }
 }

@@ -42,6 +42,47 @@ public class RuleFileTests
     }
 
     [Test]
+    public void ClassCountsItsOwnLevels()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+            ---
+            name: Monk
+            levels:
+              2:
+            ---
+            name: Rogue
+            levels:
+              1:
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Monk 1"));
+        character.Add(rules.Layer("Monk 2"));
+        character.Add(rules.Layer("Rogue 1"));
+
+        character.Sheet["Level"].Should().Be(3);
+        character.Sheet["MonkLevel"].Should().Be(2);
+        character.Sheet["RogueLevel"].Should().Be(1);
+    }
+
+    [Test]
+    public void SheetInsideAClassIsRejected()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Monk
+            sheet:
+              AC: 1
+            levels:
+              1:
+            """);
+
+        parsing.Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 1: a class has only 'name' and 'levels'; 'sheet' and 'features' go inside a level.");
+    }
+
+    [Test]
     public void UnknownLayerListsTheKnownOnes()
     {
         var rules = TestRulebook.Load();

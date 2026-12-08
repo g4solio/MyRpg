@@ -1,0 +1,20 @@
+# D&D 5e rules
+
+The rule files in this folder translate parts of the System Reference Document 5.1 for MyRpg.
+Feature descriptions are short summaries, not the original text.
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC
+and available at https://dnd.wizards.com/resources/systems-reference-document.
+The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License
+available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+## What is here
+- `base.yml`: the values every character has (abilities, saves, skills, AC, HP).
+- `classes/monk.yml`: the Monk, levels 1 to 20.
+
+## Not modelled yet
+- Choices: skills, tools, ability score improvements and the monastic tradition are described in words; the player enters the result by hand.
+- Equipment: armor and shield are two flags the player enters, `WearingArmor` and `WieldingShield`.
+- Multiclassing: a class gives its first-level hit points and saving throws even when it is not the first class.
+- Races, so `Speed` starts at 0.
+- Rolled hit points: every level after the first uses the fixed value of the hit die.

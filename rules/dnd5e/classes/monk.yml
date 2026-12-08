@@ -1,0 +1,129 @@
+# The Monk of the System Reference Document 5.1.
+# Feature texts are short summaries, not the original wording.
+name: Monk
+levels:
+  1:
+    sheet:
+      # Hit die d8: 8 at first level, then 5 (the fixed value) for each level after.
+      HP: 8 + 5 * (MonkLevel - 1)
+      StrengthSaveProficiency: { at_least: 1 }
+      DexteritySaveProficiency: { at_least: 1 }
+      # Unarmored Defense.
+      ArmorBase:
+        at_least: 10 + DexterityMod + WisdomMod
+        if: WearingArmor == 0 and WieldingShield == 0
+      # The sides of the die: 4 is a d4.
+      MartialArtsDie: 4
+    features:
+      Proficiencies: Simple weapons and shortswords. One type of artisan's tools or one musical instrument. Two skills from Acrobatics, Athletics, History, Insight, Religion and Stealth.
+      Unarmored Defense: Without armor or a shield, your AC is 10 + your Dexterity modifier + your Wisdom modifier.
+      Martial Arts: With unarmed strikes and monk weapons you can use Dexterity instead of Strength, roll your Martial Arts die for damage, and make one unarmed strike as a bonus action after you attack.
+
+  2:
+    sheet:
+      KiPoints: MonkLevel
+      KiSaveDC: 8 + Proficiency + WisdomMod
+      UnarmoredMovement: 10
+      Speed:
+        add: UnarmoredMovement
+        if: WearingArmor == 0 and WieldingShield == 0
+    features:
+      Ki: You have as many ki points as monk levels. They come back after a short or long rest.
+      Flurry of Blows: After the Attack action, spend 1 ki point to make two unarmed strikes as a bonus action.
+      Patient Defense: Spend 1 ki point to take the Dodge action as a bonus action.
+      Step of the Wind: Spend 1 ki point to Disengage or Dash as a bonus action. Your jump distance is doubled for the turn.
+      Unarmored Movement: Your speed increases while you wear no armor and wield no shield.
+
+  3:
+    features:
+      Monastic Tradition: You commit to a monastic tradition. It grants features at levels 3, 6, 11 and 17.
+      Deflect Missiles: Use your reaction to reduce the damage of a ranged weapon attack that hits you by 1d10 + your Dexterity modifier + your monk level. If that brings it to 0 you catch the missile, and can spend 1 ki point to throw it back.
+
+  4:
+    sheet:
+      SlowFallReduction: 5 * MonkLevel
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+      Slow Fall: Use your reaction to reduce falling damage by five times your monk level.
+
+  5:
+    sheet:
+      MartialArtsDie: { add: 2 }
+      Attacks: { at_least: 2 }
+    features:
+      Extra Attack: You can attack twice when you take the Attack action.
+      Stunning Strike: When you hit with a melee weapon attack, you can spend 1 ki point. The target must succeed on a Constitution saving throw or be stunned until the end of your next turn.
+
+  6:
+    sheet:
+      UnarmoredMovement: { add: 5 }
+    features:
+      Ki-Empowered Strikes: Your unarmed strikes count as magical for overcoming resistance and immunity to nonmagical attacks and damage.
+
+  7:
+    features:
+      Evasion: When an effect lets you make a Dexterity saving throw to take half damage, you take none on a success and half on a failure.
+      Stillness of Mind: Use your action to end one effect on yourself that is causing you to be charmed or frightened.
+
+  8:
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  9:
+    features:
+      Unarmored Movement Improvement: On your turn you can move along vertical surfaces and across liquids without falling during the move.
+
+  10:
+    sheet:
+      UnarmoredMovement: { add: 5 }
+    features:
+      Purity of Body: You are immune to disease and poison.
+
+  11:
+    sheet:
+      MartialArtsDie: { add: 2 }
+
+  12:
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  13:
+    features:
+      Tongue of the Sun and Moon: You understand all spoken languages, and any creature that can understand a language understands what you say.
+
+  14:
+    sheet:
+      UnarmoredMovement: { add: 5 }
+      # Diamond Soul.
+      ConstitutionSaveProficiency: { at_least: 1 }
+      IntelligenceSaveProficiency: { at_least: 1 }
+      WisdomSaveProficiency: { at_least: 1 }
+      CharismaSaveProficiency: { at_least: 1 }
+    features:
+      Diamond Soul: You are proficient in all saving throws. When you fail a saving throw you can spend 1 ki point to reroll it and take the second result.
+
+  15:
+    features:
+      Timeless Body: You no longer suffer the frailty of old age and cannot be aged magically. You no longer need food or water.
+
+  16:
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  17:
+    sheet:
+      MartialArtsDie: { add: 2 }
+
+  18:
+    sheet:
+      UnarmoredMovement: { add: 5 }
+    features:
+      Empty Body: Spend 4 ki points to become invisible for 1 minute, with resistance to all damage except force. Spend 8 ki points to cast Astral Projection without material components.
+
+  19:
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  20:
+    features:
+      Perfect Self: When you roll initiative with no ki points left, you regain 4.

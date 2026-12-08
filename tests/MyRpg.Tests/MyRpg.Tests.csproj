@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <None Update="Rulebook\**\*.yml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The real rules of the repository, tested as they ship. -->
+    <None Include="..\..\rules\**\*.yml" Link="rules\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

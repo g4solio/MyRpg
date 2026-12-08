@@ -1,7 +1,7 @@
 namespace MyRpg.Core;
 
 /// <summary>
-/// Builds a sheet by applying every layer again and again until the numbers stop changing.
+/// Builds a sheet by asking every rule again and again until the numbers stop changing.
 /// Each pass reads the sheet of the pass before, so a layer sees what any other layer adds,
 /// whatever their order.
 /// </summary>
@@ -14,40 +14,40 @@ public static class SheetEngine
     public static Sheet Settle(IReadOnlyList<Layer> layers)
     {
         var sheet = new Sheet();
-        IReadOnlyList<string> stillChanging = [];
-
-        for (var pass = 0; pass < MaxPasses; pass++)
-        {
-            var (next, undefinedReads) = Apply(layers, sheet);
-
-            stillChanging = next.DifferencesWith(sheet).ToList();
-            if (stillChanging.Count == 0)
-                return undefinedReads.Count == 0 ? next : throw new UndefinedValueException(undefinedReads);
-
-            sheet = next;
-        }
-
-        throw new SheetDidNotSettleException(stillChanging, MaxPasses);
-    }
-
-    private static (Sheet Sheet, IReadOnlyList<string> UndefinedReads) Apply(IReadOnlyList<Layer> layers, Sheet previous)
-    {
-        var next = new Sheet();
         var undefinedReads = new List<string>();
+        var passes = 0;
+        IReadOnlyList<string> stillChanging;
 
-        foreach (var layer in layers)
-        foreach (var rule in layer.Rules)
+        do
         {
-            var reader = new SheetReader(previous);
+            var previous = sheet;
+            sheet = new Sheet();
+            undefinedReads.Clear();
 
-            foreach (var change in rule.Apply(reader))
-                next.Add(change.Value, new Contribution(layer.Name, change.Amount, reader.Reads));
+            foreach (var layer in layers)
+            foreach (var rule in layer.Rules)
+            {
+                var reader = new SheetReader(previous);
 
-            undefinedReads.AddRange(reader.Reads
-                .Where(value => !previous.Defines(value))
-                .Select(value => $"{layer.Name} ({rule}) reads '{value}', which nothing defines."));
+                foreach (var change in rule.Apply(reader))
+                    sheet.Add(change.Value, new Contribution(layer.Name, change.Operation, change.Amount, reader.Reads));
+
+                foreach (var value in reader.UndefinedReads)
+                    undefinedReads.Add($"{layer.Name} ({rule}) reads '{value}', which nothing defines.");
+            }
+
+            stillChanging = sheet.DifferencesWith(previous).ToList();
+
+            if (stillChanging.Count > 0 && ++passes == MaxPasses)
+                throw new SheetDidNotSettleException(stillChanging, MaxPasses);
         }
+        // One unchanged pass is enough: a rule gives the same answer for the same sheet,
+        // so every pass after it would be identical.
+        while (stillChanging.Count > 0);
 
-        return (next, undefinedReads);
+        if (undefinedReads.Count > 0)
+            throw new UndefinedValueException(undefinedReads);
+
+        return sheet;
     }
 }

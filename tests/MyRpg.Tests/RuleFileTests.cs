@@ -12,7 +12,20 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 3: unknown key 'ad'; expected add or when.");
+            .WithMessage("rules, line 3: unknown key 'ad'; expected one of: add, floor, if.");
+    }
+
+    [Test]
+    public void TwoOperationsOnOneLineAreRejected()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Belt
+            sheet:
+              Strength: { add: 2, floor: 21 }
+            """);
+
+        parsing.Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 3: expected exactly one of: add, floor.");
     }
 
     [Test]

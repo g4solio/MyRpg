@@ -7,7 +7,7 @@ namespace MyRpg.Core;
 public class Character
 {
     private readonly Layer _baseRules;
-    private readonly Dictionary<string, double> _entered = new();
+    private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
     private Sheet? _sheet;
 

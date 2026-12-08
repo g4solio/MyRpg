@@ -2,17 +2,20 @@ using MyRpg.Core;
 
 namespace MyRpg.Rules;
 
-/// <summary>One line of a rule file: add a formula to a value, when a condition holds.</summary>
-public record FormulaRule(string Value, Formula Amount, Formula? When = null) : IRule
+/// <summary>One line of a rule file: apply a formula to a value, if a condition holds.</summary>
+public record FormulaRule(string Value, Operation Operation, Formula Amount, Formula? Condition = null) : IRule
 {
     public IEnumerable<Change> Apply(SheetReader sheet)
     {
-        if (When != null && !When.IsTrue(sheet))
+        if (Condition != null && !Condition.IsTrue(sheet))
             return [];
 
-        return [new Change(Value, Amount.Number(sheet))];
+        return [new Change(Value, Operation, Amount.Number(sheet))];
     }
 
-    public override string ToString() =>
-        When == null ? $"{Value}: add {Amount}" : $"{Value}: add {Amount} when {When}";
+    public override string ToString()
+    {
+        var rule = $"{Value}: {Operation.ToString().ToLowerInvariant()} {Amount}";
+        return Condition == null ? rule : $"{rule} if {Condition}";
+    }
 }

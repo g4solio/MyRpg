@@ -1,9 +1,19 @@
 namespace MyRpg.Core;
 
 /// <summary>
-/// A rule looks at the sheet and says what it adds to it.
-/// It must never add back a value it reads ("Constitution = Constitution + 2"):
-/// rules are applied again and again until the sheet stops changing, so that would grow forever.
+/// One rule of the game, like "a Dwarf has +2 Constitution" or "AC is 10 plus the Dexterity modifier".
+/// <para>
+/// A rule reads the sheet and answers with the changes it wants: what to do to which value.
+/// It never writes to the sheet itself. The engine collects the changes of every rule
+/// and builds the next sheet from them.
+/// </para>
+/// <para>
+/// The engine asks every rule again and again, each time showing it the sheet built from the previous
+/// answers, until the answers stop changing. Two things follow:
+/// a rule must give the same answer for the same sheet,
+/// and a rule must not add a value to itself. "Add Constitution + 2 to Constitution" would read
+/// its own result on the next pass and grow forever; say "add 2 to Constitution" instead.
+/// </para>
 /// </summary>
 public interface IRule
 {

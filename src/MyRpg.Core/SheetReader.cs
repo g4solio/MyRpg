@@ -16,6 +16,8 @@ public class SheetReader
 
     public IReadOnlyCollection<string> Reads => _reads;
 
+    internal IEnumerable<string> UndefinedReads => _reads.Where(value => !_sheet.Defines(value));
+
     /// <summary>A value nothing has defined yet reads as zero.</summary>
     public double this[string value]
     {

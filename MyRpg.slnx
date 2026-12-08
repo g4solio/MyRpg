@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MyRpg.Core/MyRpg.Core.csproj" />
+    <Project Path="src/MyRpg.Rules/MyRpg.Rules.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyRpg.Tests/MyRpg.Tests.csproj" />
+  </Folder>
+</Solution>

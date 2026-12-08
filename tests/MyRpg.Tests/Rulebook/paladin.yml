@@ -1,0 +1,10 @@
+# Placeholder rules carried over from MyDnD, not the real Paladin.
+name: Paladin
+levels:
+  1:
+    sheet:
+      AC: { add: 1 }
+  2:
+    sheet:
+      AC: { add: 1 }
+  20:

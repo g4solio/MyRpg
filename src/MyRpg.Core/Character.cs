@@ -1,14 +1,18 @@
 namespace MyRpg.Core;
 
 /// <summary>
-/// What the player decided: the numbers they entered and the layers they picked.
-/// Nothing else is kept; the sheet is always worked out again from these choices.
+/// What the player decided: the numbers they entered, the layers they picked and the choices they made.
+/// Nothing else is kept; the sheet is always worked out again from these.
 /// </summary>
 public class Character
 {
+    /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
+    public const string Player = "Player";
+
     private readonly Layer _baseRules;
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
+    private readonly Dictionary<(string Source, string Name), IReadOnlyList<Layer>> _picks = new();
     private Sheet? _sheet;
 
     public Character(Layer baseRules)
@@ -16,7 +20,13 @@ public class Character
         _baseRules = baseRules;
     }
 
-    public Sheet Sheet => _sheet ??= SheetEngine.Settle([_baseRules, EnteredByPlayer(), .. _layers]);
+    public Sheet Sheet => _sheet ??= SheetEngine.Settle(Stack().ToList());
+
+    /// <summary>Every choice the layers ask for, made or not.</summary>
+    public IEnumerable<Choice> Choices => Stack().SelectMany(layer => layer.Choices);
+
+    /// <summary>The choices the player has not made yet.</summary>
+    public IEnumerable<Choice> OpenChoices => Choices.Where(choice => !_picks.ContainsKey(KeyOf(choice)));
 
     /// <summary>A number the player types in, like an ability score.</summary>
     public void Set(string value, double amount)
@@ -32,6 +42,49 @@ public class Character
         _sheet = null;
     }
 
+    /// <summary>
+    /// Answers a choice. The picked layers join the character right after the layer that asked.
+    /// Choosing again replaces the earlier answer.
+    /// </summary>
+    public void Choose(Choice choice, params Layer[] picks)
+    {
+        // The question that counts is the one the character's layers ask, not the copy the caller holds.
+        var asked = Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
+            ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
+
+        if (picks.Length != asked.Pick)
+            throw new ArgumentException($"{asked.Source} asks for {asked.Pick} {asked.Name}, not {picks.Length}.");
+
+        var notOffered = picks.FirstOrDefault(pick => !asked.Allows(pick));
+        if (notOffered != null)
+            throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
+
+        if (picks.DistinctBy(pick => pick.Name).Count() != picks.Length)
+            throw new ArgumentException($"{asked.Source} asks for {asked.Pick} different {asked.Name}.");
+
+        var loop = picks.FirstOrDefault(pick => LeadsTo(pick, asked.Source));
+        if (loop != null)
+            throw new ArgumentException(
+                $"{asked.Source} cannot pick '{loop.Name}' for {asked.Name}: it leads back to {asked.Source}.");
+
+        _picks[KeyOf(asked)] = picks.ToList();
+        _sheet = null;
+    }
+
+    private IEnumerable<Layer> Stack() =>
+        new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks);
+
+    // This ends because Choose keeps no answer that leads back to the layer that asked.
+    private IEnumerable<Layer> WithPicks(Layer layer) =>
+        [layer, .. layer.Choices.SelectMany(Picks).SelectMany(WithPicks)];
+
+    private bool LeadsTo(Layer layer, string name) =>
+        layer.Name == name || layer.Choices.SelectMany(Picks).Any(pick => LeadsTo(pick, name));
+
+    private IEnumerable<Layer> Picks(Choice choice) => _picks.GetValueOrDefault(KeyOf(choice), []);
+
+    private static (string Source, string Name) KeyOf(Choice choice) => (choice.Source, choice.Name);
+
     private Layer EnteredByPlayer() =>
-        new("Player", _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList(), []);
+        new(Player, _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList());
 }

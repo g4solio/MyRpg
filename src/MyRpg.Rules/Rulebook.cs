@@ -5,6 +5,11 @@ namespace MyRpg.Rules;
 /// <summary>Every layer found in a folder of rule files, by name.</summary>
 public class Rulebook
 {
+    private const string RuleFiles = "*.yml";
+
+    // What a mistake names as its file when the rules were not read from one.
+    private const string NoFile = "rules";
+
     private readonly Dictionary<string, Layer> _layers = new();
 
     private Rulebook()
@@ -16,9 +21,10 @@ public class Rulebook
     {
         var rulebook = new Rulebook();
 
-        foreach (var file in Directory.EnumerateFiles(folder, "*.yml", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories))
             rulebook.Add(RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file)));
 
+        rulebook.CheckChoices();
         return rulebook;
     }
 
@@ -26,9 +32,13 @@ public class Rulebook
     public static Rulebook Parse(string yaml)
     {
         var rulebook = new Rulebook();
-        rulebook.Add(RuleFile.Read(yaml, "rules"));
+        rulebook.Add(RuleFile.Read(yaml, NoFile));
+        rulebook.CheckChoices();
         return rulebook;
     }
+
+    /// <summary>The layers a choice offers.</summary>
+    public IEnumerable<Layer> Options(Choice choice) => _layers.Values.Where(choice.Allows);
 
     public Layer Layer(string name) =>
         _layers.TryGetValue(name, out var layer)
@@ -41,5 +51,16 @@ public class Rulebook
         foreach (var layer in layers)
             if (!_layers.TryAdd(layer.Name, layer))
                 throw new ArgumentException($"Two layers are named '{layer.Name}'.");
+    }
+
+    // A choice can offer layers of another file, so this waits until every file is read.
+    private void CheckChoices()
+    {
+        var known = _layers.Values.SelectMany(layer => layer.Groups.Prepend(layer.Name)).ToHashSet();
+
+        foreach (var choice in _layers.Values.SelectMany(layer => layer.Choices))
+        foreach (var name in choice.From.Where(name => !known.Contains(name)))
+            throw new ArgumentException(
+                $"{choice.Source} offers '{name}' for {choice.Name}, which is no layer and no group.");
     }
 }

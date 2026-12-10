@@ -14,8 +14,18 @@ levels:
         if: WearingArmor == 0 and WieldingShield == 0
       # The sides of the die: 4 is a d4.
       MartialArtsDie: 4
+    choose:
+      Skills:
+        pick: 2
+        from:
+          - Acrobatics Proficiency
+          - Athletics Proficiency
+          - History Proficiency
+          - Insight Proficiency
+          - Religion Proficiency
+          - Stealth Proficiency
     features:
-      Proficiencies: Simple weapons and shortswords. One type of artisan's tools or one musical instrument. Two skills from Acrobatics, Athletics, History, Insight, Religion and Stealth.
+      Proficiencies: Simple weapons and shortswords. One type of artisan's tools or one musical instrument.
       Unarmored Defense: Without armor or a shield, your AC is 10 + your Dexterity modifier + your Wisdom modifier.
       Martial Arts: With unarmed strikes and monk weapons you can use Dexterity instead of Strength, roll your Martial Arts die for damage, and make one unarmed strike as a bonus action after you attack.
 

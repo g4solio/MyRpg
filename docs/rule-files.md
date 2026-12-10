@@ -1,0 +1,220 @@
+# Rule files
+
+The rules of a game are plain YAML files. This page describes the idea behind them and everything they can say.
+
+## The idea
+
+A character keeps only what the player decided: the numbers they typed in, the layers they took
+and the choices they made. A **layer** is anything a character can have: a race, a class level, a feat, an item.
+Each layer says what it does to the sheet.
+
+The **sheet** is never stored. Every time something changes it is worked out again from the layers:
+
+```
+  what the player decided                              what is worked out
+  -----------------------                              ------------------
+
+  Base                 where every value starts
+  Player               the numbers typed in
+  Dwarf               \
+  Monk 1               |  the layers, in the order
+    Stealth Proficiency|  the character got them   ==>  Sheet
+  Monk 2              /                                 AC 15, HP 17, Stealth 5 ...
+                                                        each with the steps that made it
+```
+
+The rules of all the layers are applied again and again, until a pass changes nothing.
+So a rule can read any value of the sheet, whichever layer changes it and wherever that layer sits in the stack:
+the Monk's armor follows Wisdom even when an item raises Wisdom later.
+
+Because the sheet is built from steps, every number can tell where it comes from:
+`Base: 10`, `Monk 1: at least 15`.
+
+## A layer
+
+```yaml
+name: Dwarf
+sheet:
+  Constitution: { add: 2 }
+  Speed: { add: 25 }
+```
+
+| Key | What it holds |
+|---|---|
+| `name` | The name of the layer. No two layers of a rulebook share a name. |
+| `sheet` | What the layer does to the values of the sheet. |
+| `features` | What the layer lets the character do, in words. |
+| `choose` | What the layer asks the player to pick. |
+| `groups` | The groups the layer is in, so a choice can offer it. |
+| `levels` | Only for a class, in place of everything but `name`. |
+
+## Values
+
+Each line under `sheet` is the name of a value and what to do to it.
+A name is one word, without spaces or dots: `SleightOfHand`, not `Sleight of Hand`.
+
+A bare formula is short for `add`, and it is how the base layer says where a value starts:
+
+```yaml
+name: Base
+sheet:
+  Constitution: 0
+  ConstitutionMod: floor((Constitution - 10) / 2)
+  HP: ConstitutionMod * Level
+```
+
+A formula can use numbers, the names of other values, `+ - * /`, brackets,
+and functions like `floor`, `min` and `max`.
+
+Every value must start somewhere. A rule that reads a value no layer gives is an error,
+so a typo in a name is found at once.
+
+A rule must not add a value to itself, like `HP: { add: HP }`: the sheet would never stop changing.
+The engine gives up after 20 passes and names the values that keep moving.
+
+## Operations
+
+| Operation | What it does |
+|---|---|
+| `add` | Adds the amount. |
+| `at_least` | Raises the value to the amount, if it is lower. |
+
+```yaml
+name: Belt of Giant Strength
+sheet:
+  Strength: { at_least: 21 }
+```
+
+The operations are applied in the order of the table, whatever the order of the layers:
+first everything that adds, then `at_least`. A line has exactly one operation.
+
+When something replaces a formula rather than adding to it, give the formula a value of its own.
+The base rules say `ArmorBase: 10 + DexterityMod` and `AC: ArmorBase`;
+the Monk raises `ArmorBase` with `at_least`, and a shield adds to `AC`.
+
+## Conditions
+
+Any line can have an `if`. The line counts only while the formula is true:
+
+```yaml
+sheet:
+  Speed:
+    add: UnarmoredMovement
+    if: WearingArmor == 0 and WieldingShield == 0
+```
+
+A condition can compare with `== != < <= > >=` and join with `and`, `or`, `not`.
+
+## Features
+
+What the character can do that is not a number, as `Name: description`.
+The sheet lists them with the layer that gave each one.
+
+```yaml
+features:
+  Flurry of Blows: After the Attack action, spend 1 ki point to make two unarmed strikes.
+```
+
+Put the description in quotes when it holds a colon followed by a space.
+
+## Choices
+
+A layer can ask the player to pick other layers. An option is just the name of a layer,
+so choosing means "add one of these layers to the character".
+
+```yaml
+name: Monk
+levels:
+  1:
+    choose:
+      Skills:
+        pick: 2
+        from: [Acrobatics Proficiency, History Proficiency, Stealth Proficiency]
+```
+
+| Key | What it holds |
+|---|---|
+| `pick` | How many layers to pick. Always written, even when it is 1. |
+| `from` | What is on offer: one name or a list of names. |
+
+A name in `from` is a layer, or a whole group of layers:
+
+```
+  Monk 1
+    |
+    +-- choose "Skills", pick 2, from:
+          |
+          +-- "Stealth Proficiency"  -->  the layer with that name
+          +-- "Skill Proficiency"    -->  every layer in that group
+```
+
+A layer joins a group with `groups`, which takes one name or a list:
+
+```yaml
+name: Acrobatics Proficiency
+groups: Skill Proficiency
+sheet:
+  AcrobaticsProficiency: { at_least: 1 }
+```
+
+```yaml
+name: Fire Bolt
+groups: [Wizard Spell, Sorcerer Spell]
+```
+
+So `from: Skill Proficiency` offers every skill without listing them, and a new layer joins every choice
+that names its group, without touching the layers that ask.
+
+The picked layers join the character right after the layer that asked.
+A picked layer can ask a choice of its own, like a feat that grants a skill.
+
+The player must pick exactly as many layers as asked, all different, all on offer.
+A name in `from` that is no layer and no group is an error when the rules are read.
+
+## Classes
+
+A class is written level by level. Every level becomes a layer of its own, named after the class: "Monk 2".
+
+```yaml
+name: Monk
+levels:
+  1:
+    sheet:
+      HP: 8 + 5 * (MonkLevel - 1)
+  2:
+    sheet:
+      KiPoints: MonkLevel
+    features:
+      Ki: You have as many ki points as monk levels.
+  3:
+```
+
+- A level holds `sheet`, `features` and `choose`. A class itself has only `name` and `levels`.
+- Each level adds 1 to `Level`, and 1 to the level of its class: `MonkLevel` for "Monk".
+  That is why `KiPoints: MonkLevel` stays right for a character with levels in two classes.
+- A level that is empty, or that the file skips, is still a level.
+
+## Files
+
+- A rulebook is a folder. Every `.yml` file in it is read, subfolders included.
+- A file can hold several layers, separated by a line with `---`.
+- A layer can name layers of any other file.
+- A mistake is reported with its file and line: `classes/monk.yml, line 12: unknown key 'ad'; expected one of: add, at_least, if.`
+
+## Using the rules from code
+
+```csharp
+var rules = Rulebook.Load("rules/dnd5e");
+
+var monk = new Character(rules.Layer("Base"));
+monk.Set("Dexterity", 16);
+monk.Add(rules.Layer("Monk 1"));
+
+var skills = monk.OpenChoices.Single();
+monk.Choose(skills, rules.Layer("Acrobatics Proficiency"), rules.Layer("Stealth Proficiency"));
+
+monk.Sheet["Acrobatics"];          // 5
+monk.Sheet.Explain("Acrobatics");  // the steps that made it
+monk.Sheet.Features;               // what the character can do
+rules.Options(skills);             // the layers a choice offers
+```

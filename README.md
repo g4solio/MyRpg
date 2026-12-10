@@ -41,24 +41,13 @@ sheet:
   Athletics: { add: 1, if: Level >= 5 }
 ```
 
-A class is written level by level, and every level becomes a layer of its own, like "Monk 2".
-Each level counts for `Level` and for the level of its class, here `MonkLevel`.
-`features` lists what the character can now do, in words:
-
-```yaml
-name: Monk
-levels:
-  2:
-    sheet:
-      KiPoints: MonkLevel
-    features:
-      Flurry of Blows: After the Attack action, spend 1 ki point to make two unarmed strikes.
-```
-
 The sheet is worked out again from the layers every time something changes,
 and every number can tell where it comes from.
 
-The rules written so far are in [rules](rules): the D&D 5e base values and the Monk.
+A layer can also list features in words, ask the player to pick other layers, and a class is written level by level.
+[Rule files](docs/rule-files.md) describes the idea and everything a rule file can say.
+
+The rules written so far are in [rules](rules): the D&D 5e base values, the skills and the Monk.
 
 ## Build and test
 

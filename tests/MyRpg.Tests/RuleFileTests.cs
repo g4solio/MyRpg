@@ -79,7 +79,7 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 1: a class has only 'name' and 'levels'; 'sheet' and 'features' go inside a level.");
+            .WithMessage("rules, line 1: a class has only 'name' and 'levels'; everything else goes inside a level.");
     }
 
     [Test]

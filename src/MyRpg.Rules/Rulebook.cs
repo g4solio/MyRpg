@@ -5,6 +5,11 @@ namespace MyRpg.Rules;
 /// <summary>Every layer found in a folder of rule files, by name.</summary>
 public class Rulebook
 {
+    private const string RuleFiles = "*.yml";
+
+    // What a mistake names as its file when the rules were not read from one.
+    private const string NoFile = "rules";
+
     private readonly Dictionary<string, Layer> _layers = new();
 
     private Rulebook()
@@ -16,7 +21,7 @@ public class Rulebook
     {
         var rulebook = new Rulebook();
 
-        foreach (var file in Directory.EnumerateFiles(folder, "*.yml", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories))
             rulebook.Add(RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file)));
 
         rulebook.CheckChoices();
@@ -27,7 +32,7 @@ public class Rulebook
     public static Rulebook Parse(string yaml)
     {
         var rulebook = new Rulebook();
-        rulebook.Add(RuleFile.Read(yaml, "rules"));
+        rulebook.Add(RuleFile.Read(yaml, NoFile));
         rulebook.CheckChoices();
         return rulebook;
     }

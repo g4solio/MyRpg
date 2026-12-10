@@ -6,6 +6,9 @@ namespace MyRpg.Core;
 /// </summary>
 public class Character
 {
+    /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
+    public const string Player = "Player";
+
     private readonly Layer _baseRules;
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
@@ -74,5 +77,5 @@ public class Character
     private static (string Source, string Name) KeyOf(Choice choice) => (choice.Source, choice.Name);
 
     private Layer EnteredByPlayer() =>
-        new("Player", _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList());
+        new(Player, _entered.Select(entry => new ConstantRule(entry.Key, entry.Value)).ToList());
 }

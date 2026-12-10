@@ -49,6 +49,7 @@ sheet:
 | `stacks` | `true` when one choice can pick the layer more than once. |
 | `with` | Parts of the layer that wait for another layer. |
 | `levels` | Only for a class, in place of everything but `name`. |
+| `as_first_class` | Only for a class: what it gives as the first class of a character. |
 
 ## Values
 
@@ -218,7 +219,7 @@ So `from: Skill Proficiency` offers every skill without listing them, and a new 
 that names its group, without touching the layers that ask.
 
 The picked layers join the character right after the layer that asked.
-In the steps of a value a picked layer is shown with the layer that asked for it: `Monk 1: Stealth Proficiency`.
+In the steps of a value a picked layer is shown with the layer that asked for it: `Monk 4: Dexterity +1`.
 A picked layer can ask a choice of its own, like a feat that grants a skill.
 
 The player must pick exactly as many layers as asked, all on offer, and each only once unless it stacks (see below).
@@ -294,7 +295,7 @@ name: Monk
 levels:
   1:
     sheet:
-      HP: 8 + 5 * (MonkLevel - 1)
+      HP: 5 * MonkLevel
   2:
     sheet:
       KiPoints: MonkLevel
@@ -303,10 +304,48 @@ levels:
   3:
 ```
 
-- A level holds `sheet`, `features` and `choose`. A class itself has only `name` and `levels`.
+- A level holds `sheet`, `features` and `choose`. Nothing else goes next to `levels` but `name` and `as_first_class`.
 - Each level adds 1 to `Level`, and 1 to the level of its class: `MonkLevel` for "Monk".
   That is why `KiPoints: MonkLevel` stays right for a character with levels in two classes.
 - A level that is empty, or that the file skips, is still a level.
+
+### The first class
+
+Some things come only from the first class of a character: the whole hit die at first level,
+the saving throws, the skills. A class keeps them apart, under `as_first_class`:
+
+```yaml
+name: Monk
+as_first_class:
+  sheet:
+    # The whole d8 at first level, in place of the 5 of any other level.
+    HP: 3
+    DexteritySaveProficiency: { at_least: 1 }
+  choose:
+    Skills:
+      pick: 2
+      from: [Acrobatics Proficiency, Stealth Proficiency]
+levels:
+  1:
+    sheet:
+      HP: 5 * MonkLevel
+```
+
+The first class is the class of the first level the character got. Nobody has to say it:
+
+```
+  the character got          what joins
+
+  Monk 1          ------>    Monk as first class      HP 3, the saves, the skills
+                             Monk 1                   HP 5
+  Monk 2          ------>    Monk 2
+  Fighter 1       ------>    Fighter 1                HP 6
+                             (Fighter as first class stays out)
+```
+
+- The block holds `sheet`, `features` and `choose`, like a level.
+- It joins right before the first level of its class, and shows in the steps of a value as `Monk as first class`.
+- Take the first level off and the class of the next one becomes the first.
 
 ## Files
 

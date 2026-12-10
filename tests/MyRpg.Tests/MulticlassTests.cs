@@ -1,0 +1,81 @@
+namespace MyRpg.Tests;
+
+public class MulticlassTests
+{
+    [Test]
+    public void LevelsOfTwoClasses()
+    {
+        var character = MonkThenFighter();
+
+        character.Sheet["Level"].Should().Be(10);
+        character.Sheet["MonkLevel"].Should().Be(5);
+        character.Sheet["FighterLevel"].Should().Be(5);
+        character.Sheet["Proficiency"].Should().Be(4, "it follows the level of the character, not of a class");
+        character.Sheet["KiPoints"].Should().Be(5, "ki follows the Monk level");
+        character.Sheet["Attacks"].Should().Be(2, "the Extra Attack of two classes does not add up");
+    }
+
+    [Test]
+    public void OnlyTheFirstClassGivesItsWholeHitDie()
+    {
+        MonkThenFighter().Sheet["HP"].Should().Be(58, "8 + 4 levels * 5 for the Monk, 5 levels * 6 for the Fighter");
+        FighterThenMonk().Sheet["HP"].Should().Be(59, "10 + 4 levels * 6 for the Fighter, 5 levels * 5 for the Monk");
+    }
+
+    [Test]
+    public void OnlyTheFirstClassGivesItsSavingThrows()
+    {
+        var monkFirst = MonkThenFighter().Sheet;
+        monkFirst["DexteritySaveProficiency"].Should().Be(1, "from the Monk");
+        monkFirst["ConstitutionSaveProficiency"].Should().Be(0, "the Fighter is not the first class");
+
+        var fighterFirst = FighterThenMonk().Sheet;
+        fighterFirst["ConstitutionSaveProficiency"].Should().Be(1, "from the Fighter");
+        fighterFirst["DexteritySaveProficiency"].Should().Be(0, "the Monk is not the first class");
+    }
+
+    [Test]
+    public void OnlyTheFirstClassAsksForItsSkills()
+    {
+        var character = MonkThenFighter();
+
+        character.ChoiceNamed("Skills").Source.Should().Be("Monk as first class");
+        character.FeatureNames().Count(name => name == "Proficiencies").Should().Be(1);
+        character.Choices.Should().Contain(choice => choice.Name == "Fighting Style", "any Fighter has a style");
+    }
+
+    [Test]
+    public void FirstClassIsTheOneOfTheFirstLevelTheCharacterHas()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var character = NewCharacter(rules);
+        character.Add(rules.Layer("Monk 1"));
+        character.Add(rules.Layer("Fighter 1"));
+
+        character.Sheet["HP"].Should().Be(14, "8 for the Monk + 6 for the Fighter");
+
+        character.Remove(rules.Layer("Monk 1"));
+
+        character.Sheet["HP"].Should().Be(10, "the Fighter is the first class now, with its whole d10");
+    }
+
+    private static Character MonkThenFighter()
+    {
+        var rules = TestRulebook.Dnd5e();
+        return NewCharacter(rules).WithLevels(rules, "Monk", 5).WithLevels(rules, "Fighter", 5);
+    }
+
+    private static Character FighterThenMonk()
+    {
+        var rules = TestRulebook.Dnd5e();
+        return NewCharacter(rules).WithLevels(rules, "Fighter", 5).WithLevels(rules, "Monk", 5);
+    }
+
+    // A Constitution of 10 adds nothing to the hit points, so they show the hit dice alone.
+    private static Character NewCharacter(Rulebook rules)
+    {
+        var character = new Character(rules.Layer("Base"));
+        character.Set("Constitution", 10);
+        return character;
+    }
+}

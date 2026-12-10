@@ -93,11 +93,20 @@ public class Character
     {
         var layers = new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
         var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
+        // The first class of a character is the class of the first level it got.
+        var firstLevel = layers.FirstOrDefault(layer => layer.AsFirstClass != null);
 
-        // A part joins right after the layer it waits for, with what was picked for its own choices.
+        return layers.SelectMany(WithItsParts);
+
+        // What a class gives as the first one comes right before its level.
+        // A part joins right after the layer it waits for. Both come with what was picked for their own choices.
         // ponytail: a part waits for a layer the player added or picked, not for another part
         // nor for a layer picked inside a part. Lay the parts out again until nothing joins if a rule needs that.
-        return layers.SelectMany(layer => waiting[layer.Name].SelectMany(WithPicks).Prepend(layer));
+        IEnumerable<Layer> WithItsParts(Layer layer)
+        {
+            IEnumerable<Layer> asFirstClass = ReferenceEquals(layer, firstLevel) ? WithPicks(layer.AsFirstClass!) : [];
+            return [.. asFirstClass, layer, .. waiting[layer.Name].SelectMany(WithPicks)];
+        }
     }
 
     // This ends because Choose keeps no answer that leads back to the layer that asked.

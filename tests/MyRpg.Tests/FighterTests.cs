@@ -151,22 +151,6 @@ public class FighterTests
         champion.Sheet["SurvivorHealing"].Should().Be(8, "5 + 3 Constitution");
     }
 
-    [Test]
-    public void MonkAndFighter()
-    {
-        var rules = TestRulebook.Dnd5e();
-        var character = new Character(rules.Layer("Base"))
-            .WithLevels(rules, "Monk", 5)
-            .WithLevels(rules, "Fighter", 5);
-
-        character.Sheet["Level"].Should().Be(10);
-        character.Sheet["MonkLevel"].Should().Be(5);
-        character.Sheet["FighterLevel"].Should().Be(5);
-        character.Sheet["Proficiency"].Should().Be(4, "it follows the level of the character, not of a class");
-        character.Sheet["KiPoints"].Should().Be(5, "ki follows the Monk level");
-        character.Sheet["Attacks"].Should().Be(2, "the Extra Attack of two classes does not add up");
-    }
-
     private static Character Fighter(int level)
     {
         var rules = TestRulebook.Dnd5e();

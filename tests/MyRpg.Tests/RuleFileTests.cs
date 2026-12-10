@@ -79,7 +79,62 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 1: a class has only 'name' and 'levels'; everything else goes inside a level.");
+            .WithMessage(
+                "rules, line 1: a class has only 'name', 'as_first_class' and 'levels'; " +
+                "everything else goes inside a level.");
+    }
+
+    [Test]
+    public void OnlyTheFirstClassGivesWhatItHasAsFirstClass()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+              HP: 0
+            ---
+            name: Monk
+            as_first_class:
+              sheet:
+                HP: 3
+            levels:
+              1:
+                sheet:
+                  HP: 5 * MonkLevel
+            ---
+            name: Rogue
+            as_first_class:
+              sheet:
+                HP: 100
+            levels:
+              2:
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Monk 1"));
+        character.Add(rules.Layer("Rogue 1"));
+        character.Add(rules.Layer("Rogue 2"));
+
+        character.Sheet["HP"].Should().Be(8, "3 + 5: the Monk came first, so the Rogue's 100 stay out");
+        character.Sheet.Explain("HP").Select(step => step.Source)
+            .Should().Equal("Base", "Monk as first class", "Monk 1");
+
+        character.Remove(rules.Layer("Monk 1"));
+
+        character.Sheet["HP"].Should().Be(100, "without the Monk, the Rogue is the first class");
+    }
+
+    [Test]
+    public void AsFirstClassIsOnlyForAClass()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Dwarf
+            as_first_class:
+              sheet:
+                HP: 3
+            """);
+
+        parsing.Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 2: 'as_first_class' is only for a class, next to 'levels'.");
     }
 
     [Test]

@@ -59,6 +59,22 @@ public class ChoiceTests
     }
 
     [Test]
+    public void AnswersComeBackWithALayerThatWasTakenOff()
+    {
+        _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
+
+        _rogue.Remove(_rules.Layer("Rogue"));
+
+        _rogue.Sheet["History"].Should().Be(0, "what the Rogue picked leaves with it");
+        _rogue.Choices.Should().BeEmpty();
+
+        _rogue.Add(_rules.Layer("Rogue"));
+
+        _rogue.Sheet["History"].Should().Be(2, "the answer was kept");
+        _rogue.OpenChoices.Select(choice => choice.Name).Should().Equal("Skills");
+    }
+
+    [Test]
     public void GroupOffersEveryLayerInIt()
     {
         _rules.Options(Choice("Hobby")).Select(layer => layer.Name)

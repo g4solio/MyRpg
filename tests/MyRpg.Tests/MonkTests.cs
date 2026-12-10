@@ -37,14 +37,19 @@ public class MonkTests
     [Test]
     public void UnarmoredDefense()
     {
+        var rules = TestRulebook.Dnd5e();
         var monk = Monk(1);
         monk.Set("Dexterity", 16);
         monk.Set("Wisdom", 14);
 
         monk.Sheet["AC"].Should().Be(15, "10 + 3 Dexterity + 2 Wisdom");
 
-        monk.Set("WearingArmor", 1);
-        monk.Sheet["AC"].Should().Be(13, "in armor the Wisdom is lost: 10 + 3 Dexterity");
+        monk.Add(rules.Layer("Leather Armor"));
+        monk.Sheet["AC"].Should().Be(14, "in armor the Wisdom is lost: 11 + 3 Dexterity");
+
+        monk.Remove(rules.Layer("Leather Armor"));
+        monk.Add(rules.Layer("Shield"));
+        monk.Sheet["AC"].Should().Be(15, "with a shield too: 10 + 3 Dexterity + 2 shield");
     }
 
     [Test]
@@ -54,7 +59,7 @@ public class MonkTests
 
         monk.Sheet["Speed"].Should().Be(15, "no race, so 0 + 15");
 
-        monk.Set("WieldingShield", 1);
+        monk.Add(TestRulebook.Dnd5e().Layer("Shield"));
         monk.Sheet["Speed"].Should().Be(0, "a shield takes the bonus away");
     }
 

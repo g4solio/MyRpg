@@ -34,6 +34,25 @@ public class CharacterBasicsTests
     }
 
     [Test]
+    public void LayerCanBeTakenOff()
+    {
+        _character.Set("Constitution", 9);
+        _character.Add(_rules.Layer("Dwarf"));
+
+        _character.Remove(_rules.Layer("Dwarf"));
+
+        _character.Sheet["HP"].Should().Be(9, "without the Dwarf: 9 => -1, 10 - 1 = 9");
+    }
+
+    [Test]
+    public void LayerTheCharacterDoesNotHaveCannotBeTakenOff()
+    {
+        var takingOff = () => _character.Remove(_rules.Layer("Dwarf"));
+
+        takingOff.Should().Throw<ArgumentException>().WithMessage("The character has no 'Dwarf' to take off.");
+    }
+
+    [Test]
     public void DwarfPaladinTest()
     {
         _character.Set("Constitution", 9);

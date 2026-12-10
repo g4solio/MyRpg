@@ -87,8 +87,8 @@ public class FighterTests
         fighter.FeatureNames().Should().Contain("Defense");
         fighter.Sheet["AC"].Should().Be(12, "10 + 2 Dexterity: Defense gives nothing without armor");
 
-        fighter.Set("WearingArmor", 1);
-        fighter.Sheet["AC"].Should().Be(13, "10 + 2 Dexterity + 1 Defense");
+        fighter.Add(rules.Layer("Chain Mail"));
+        fighter.Sheet["AC"].Should().Be(17, "16 chain mail + 1 Defense");
     }
 
     [Test]

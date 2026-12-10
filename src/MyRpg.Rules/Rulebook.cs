@@ -24,7 +24,7 @@ public class Rulebook
         foreach (var file in Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories))
             rulebook.Add(RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file)));
 
-        rulebook.CheckChoices();
+        rulebook.CheckNames();
         return rulebook;
     }
 
@@ -33,7 +33,7 @@ public class Rulebook
     {
         var rulebook = new Rulebook();
         rulebook.Add(RuleFile.Read(yaml, NoFile));
-        rulebook.CheckChoices();
+        rulebook.CheckNames();
         return rulebook;
     }
 
@@ -53,14 +53,20 @@ public class Rulebook
                 throw new ArgumentException($"Two layers are named '{layer.Name}'.");
     }
 
-    // A choice can offer layers of another file, so this waits until every file is read.
-    private void CheckChoices()
+    // A layer can name layers of another file, so this waits until every file is read.
+    private void CheckNames()
     {
         var known = _layers.Values.SelectMany(layer => layer.Groups.Prepend(layer.Name)).ToHashSet();
 
-        foreach (var choice in _layers.Values.SelectMany(layer => layer.Choices))
+        foreach (var layer in _layers.Values)
+        foreach (var name in layer.Parts.Keys.Where(name => !_layers.ContainsKey(name)))
+            throw new ArgumentException($"{layer.Name} has a part with '{name}', which is no layer.");
+
+        foreach (var choice in _layers.Values.SelectMany(WithParts).SelectMany(layer => layer.Choices))
         foreach (var name in choice.From.Where(name => !known.Contains(name)))
             throw new ArgumentException(
                 $"{choice.Source} offers '{name}' for {choice.Name}, which is no layer and no group.");
     }
+
+    private static IEnumerable<Layer> WithParts(Layer layer) => layer.Parts.Values.Prepend(layer);
 }

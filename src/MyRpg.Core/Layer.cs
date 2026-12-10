@@ -19,4 +19,19 @@ public record Layer(string Name, IReadOnlyList<IRule> Rules)
 
     /// <summary>Whether one choice can pick this layer more than once, like +1 to an ability score.</summary>
     public bool Stacks { get; init; }
+
+    /// <summary>
+    /// The parts of this layer that wait for another layer, by the name of the layer each one waits for.
+    /// The part of a monastic tradition with "Monk 6" joins the character once Monk 6 is on it.
+    /// </summary>
+    public IReadOnlyDictionary<string, Layer> Parts { get; init; } = new Dictionary<string, Layer>();
+
+    /// <summary>The layer that asked for this one, when it was picked for a choice.</summary>
+    public string? AskedBy { get; init; }
+
+    /// <summary>
+    /// How the steps of a value show this layer. A picked layer comes with the layer that asked for it:
+    /// "Monk 4: Strength +1".
+    /// </summary>
+    public string Source => AskedBy == null ? Name : $"{AskedBy}: {Name}";
 }

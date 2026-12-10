@@ -235,4 +235,96 @@ public class SheetEngineTests
             .Should().Throw<UndefinedValueException>()
             .WithMessage("Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.");
     }
+
+    [Test]
+    public void CheckThatDoesNotHoldIsListed()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Strength: 0
+            checks:
+              Strength is at most 20: Strength <= 20
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Set("Strength", 20);
+        character.FailedChecks().Should().BeEmpty("20 is still allowed");
+
+        character.Set("Strength", 22);
+        character.Sheet["Strength"].Should().Be(22, "a check stops nothing");
+        character.FailedChecks().Should().Equal("Base: Strength is at most 20");
+    }
+
+    [Test]
+    public void LayerAsksItsChecksOnlyWhileItIsOnTheCharacter()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Classes: 0
+            ---
+            name: Monk
+            sheet:
+              Classes: 1
+            ---
+            name: Rogue
+            sheet:
+              Classes: 1
+            ---
+            name: One Class Only
+            checks:
+              One class only: Classes <= 1
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Monk"));
+        character.Add(rules.Layer("Rogue"));
+
+        character.FailedChecks().Should().BeEmpty("no layer of this character asks for one class");
+
+        character.Add(rules.Layer("One Class Only"));
+        character.FailedChecks().Should().Equal("One Class Only: One class only");
+
+        character.Remove(rules.Layer("Rogue"));
+        character.FailedChecks().Should().BeEmpty();
+    }
+
+    [Test]
+    public void LayerOnTheCharacterTwiceAsksItsChecksOnce()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Shields: 0
+            ---
+            name: Shield
+            sheet:
+              Shields: 1
+            checks:
+              One shield at a time: Shields <= 1
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Add(rules.Layer("Shield"));
+        character.Add(rules.Layer("Shield"));
+
+        character.FailedChecks().Should().Equal("Shield: One shield at a time");
+    }
+
+    [Test]
+    public void CheckReadingAValueNothingDefinesIsAnError()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Strength: 0
+            checks:
+              Strength is at most 20: Strenght <= 20
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Base (Strength is at most 20) reads 'Strenght', which nothing defines.");
+    }
 }

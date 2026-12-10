@@ -24,8 +24,12 @@ as_first_class:
 levels:
   1:
     sheet:
+      Classes: 1
       # Hit die d10: 6 (the fixed value) for each level.
       HP: 6 * FighterLevel
+    checks:
+      Fighter with another class needs Strength 13 or Dexterity 13:
+        Classes <= 1 or Strength >= 13 or Dexterity >= 13
     choose:
       Fighting Style:
         pick: 1

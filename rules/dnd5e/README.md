@@ -9,7 +9,7 @@ The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International
 available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 ## What is here
-- `base.yml`: the values every character has (abilities, saves, skills, AC, HP).
+- `base.yml`: the values every character has (abilities, saves, skills, AC, HP), and the checks every character has to keep: no ability score above 20.
 - `skills.yml`: proficiency in each skill, as layers a choice can offer. They share the group `Skill Proficiency`.
 - `abilities.yml`: one point more in each ability score, as layers a choice can take more than once. They share the group `Ability Increase`.
 - `classes/monk.yml`: the Monk, levels 1 to 20.
@@ -22,13 +22,12 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 ## Not modelled yet
 - Proficiencies that are not numbers: weapons, armor, tools, instruments and languages are only described in words.
-- The limit of 20 on an ability score improvement: nothing stops a pick that goes above it.
 - Picking the same fighting style for two choices: nothing stops the Champion from taking the style it already has.
 - Fighting styles other than Defense: their bonus is on attack and damage rolls, which are not on the sheet.
 - Weapons and the rest of the equipment: attack and damage rolls are not on the sheet.
 - Things carried but not worn: only what is worn is a layer of the character.
 - Armor without proficiency: nothing happens to who wears it. The disadvantage on Stealth of some armors is only described in words.
-- Two shields: both add to the armor class.
-- Multiclassing: what a class gives only when it is not the first one, like its shorter list of proficiencies. The ability scores a second class asks for are not checked.
+- Two shields: both add to the armor class. A check says that only one counts.
+- Multiclassing: what a class gives only when it is not the first one, like its shorter list of proficiencies.
 - Rolled hit points: every level after the first uses the fixed value of the hit die.
 - Remarkable Athlete on plain ability checks: the sheet has the skills and initiative, not the bare Strength, Dexterity and Constitution checks.

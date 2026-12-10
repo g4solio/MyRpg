@@ -138,6 +138,36 @@ public class RuleFileTests
     }
 
     [Test]
+    public void LevelsAndPartsAskChecksToo()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+              Wisdom: 0
+            ---
+            name: Monk
+            levels:
+              1:
+                checks:
+                  Monk needs Wisdom 13: Wisdom >= 13
+            ---
+            name: Way of the Open Hand
+            with:
+              Monk 1:
+                checks:
+                  Open Hand needs Wisdom 15: Wisdom >= 15
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Monk 1"));
+        character.Add(rules.Layer("Way of the Open Hand"));
+
+        character.Set("Wisdom", 14);
+
+        character.FailedChecks().Should().Equal("Way of the Open Hand with Monk 1: Open Hand needs Wisdom 15");
+    }
+
+    [Test]
     public void StacksIsTrueOrFalse()
     {
         var parsing = () => Rulebook.Parse("""

@@ -44,6 +44,7 @@ sheet:
 | `name` | The name of the layer. No two layers of a rulebook share a name. |
 | `sheet` | What the layer does to the values of the sheet. |
 | `features` | What the layer lets the character do, in words. |
+| `checks` | What the layer asks of the character. |
 | `choose` | What the layer asks the player to pick. |
 | `groups` | The groups the layer is in, so a choice can offer it. |
 | `stacks` | `true` when one choice can pick the layer more than once. |
@@ -170,6 +171,56 @@ features:
 
 Put the description in quotes when it holds a colon followed by a space.
 
+## Checks
+
+What the rules ask of a character, as `Name: formula`. The formula must be true.
+
+```yaml
+name: Base
+checks:
+  Strength is at most 20: Strength <= 20
+```
+
+A check stops nothing. The player can still type the number or take the layer, and the sheet is worked out
+all the same. It lists the checks that do not hold, each with the layer that asks it:
+
+```
+  Player   Strength 22
+  Base     asks "Strength is at most 20"   ==>   Sheet
+                                                 Strength 22
+                                                 failed checks:
+                                                   Base: Strength is at most 20
+```
+
+The checks of a layer are the collection a character with that layer has to keep.
+Those of the base layer hold for every character. A layer asks its own only while it is on the character,
+so what is about one class sits in that class:
+
+```yaml
+name: Monk
+levels:
+  1:
+    sheet:
+      Classes: 1
+    checks:
+      Monk with another class needs Dexterity 13 and Wisdom 13:
+        Classes <= 1 or (Dexterity >= 13 and Wisdom >= 13)
+```
+
+A layer can hold nothing but checks. That is how a table says the rules it plays by:
+a game where a character has one class adds this layer to its characters, or writes the check in its base layer.
+
+```yaml
+name: One Class Only
+checks:
+  One class only: Classes <= 1
+```
+
+- A check reads the finished sheet and changes none of its numbers.
+- A check that reads a value no layer gives is an error, like any other formula.
+- A layer that is on the character twice asks its checks once.
+- `Classes` is a value like any other, not a word of the engine: in the D&D rules each class adds 1 to it at its first level.
+
 ## Choices
 
 A layer can ask the player to pick other layers. An option is just the name of a layer,
@@ -280,7 +331,7 @@ with:
 This is how a subclass is written: the Monk asks for its tradition once, at level 3,
 and the tradition grows as the Monk gains levels.
 
-- A part holds `sheet`, `features` and `choose`, like a level of a class.
+- A part holds `sheet`, `features`, `checks` and `choose`, like a level of a class.
 - A part joins right after the layer it waits for, and shows in the steps of a value as `Way of the Open Hand with Monk 6`.
 - A part waits for a layer, not for a number. "From character level 5" is still an `if` on a line of the sheet.
 - A part waits for a layer the player added or picked. It does not wait for another part.
@@ -304,7 +355,7 @@ levels:
   3:
 ```
 
-- A level holds `sheet`, `features` and `choose`. Nothing else goes next to `levels` but `name` and `as_first_class`.
+- A level holds `sheet`, `features`, `checks` and `choose`. Nothing else goes next to `levels` but `name` and `as_first_class`.
 - Each level adds 1 to `Level`, and 1 to the level of its class: `MonkLevel` for "Monk".
   That is why `KiPoints: MonkLevel` stays right for a character with levels in two classes.
 - A level that is empty, or that the file skips, is still a level.
@@ -343,7 +394,7 @@ The first class is the class of the first level the character got. Nobody has to
                              (Fighter as first class stays out)
 ```
 
-- The block holds `sheet`, `features` and `choose`, like a level.
+- The block holds `sheet`, `features`, `checks` and `choose`, like a level.
 - It joins right before the first level of its class, and shows in the steps of a value as `Monk as first class`.
 - Take the first level off and the class of the next one becomes the first.
 
@@ -372,5 +423,6 @@ monk.Remove(rules.Layer("Leather Armor"));  // and can be taken off again
 monk.Sheet["Acrobatics"];          // 5
 monk.Sheet.Explain("Acrobatics");  // the steps that made it
 monk.Sheet.Features;               // what the character can do
+monk.Sheet.FailedChecks;           // what the rules ask and the character does not keep
 rules.Options(skills);             // the layers a choice offers
 ```

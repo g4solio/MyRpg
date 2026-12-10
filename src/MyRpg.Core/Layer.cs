@@ -11,6 +11,9 @@ public record Layer(string Name, IReadOnlyList<IRule> Rules)
     /// <summary>What the layer asks the player to pick.</summary>
     public IReadOnlyList<Choice> Choices { get; init; } = [];
 
+    /// <summary>What the layer asks of the character that has it.</summary>
+    public IReadOnlyList<Check> Checks { get; init; } = [];
+
     /// <summary>
     /// The kinds of layer this is, like "Skill Proficiency", or "Wizard Spell" and "Sorcerer Spell" together.
     /// A choice can offer a whole group.

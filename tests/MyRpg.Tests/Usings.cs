@@ -32,6 +32,10 @@ public static class TestCharacters
     public static IEnumerable<string> FeatureNames(this Character character) =>
         character.Sheet.Features.Select(feature => feature.Name);
 
+    /// <summary>The checks the character does not pass, each with the layer that asks it: "Base: Strength is at most 20".</summary>
+    public static IEnumerable<string> FailedChecks(this Character character) =>
+        character.Sheet.FailedChecks.Select(check => $"{check.Source}: {check.Name}");
+
     /// <summary>A value that a class gives only from some level on counts as 0 before it.</summary>
     public static double ValueOrZero(this Sheet sheet, string value) => sheet.Defines(value) ? sheet[value] : 0;
 }

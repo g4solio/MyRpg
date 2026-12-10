@@ -19,6 +19,9 @@ public class Sheet
     /// <summary>What the character can do, in the order the layers grant it.</summary>
     public IReadOnlyList<Feature> Features { get; internal set; } = [];
 
+    /// <summary>The checks the character does not pass, in the order the layers ask them.</summary>
+    public IReadOnlyList<Check> FailedChecks { get; internal set; } = [];
+
     public bool Defines(string value) => _contributions.ContainsKey(value);
 
     /// <summary>

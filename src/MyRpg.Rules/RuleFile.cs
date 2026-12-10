@@ -49,7 +49,7 @@ internal class RuleFile
     {
         var layer = Mapping(document,
             Keywords.Name, Keywords.Groups, Keywords.Stacks,
-            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.With,
+            Keywords.Sheet, Keywords.Features, Keywords.Checks, Keywords.Choose, Keywords.With,
             Keywords.AsFirstClass, Keywords.Levels);
         var name = Text(Required(layer, Keywords.Name));
 
@@ -106,7 +106,7 @@ internal class RuleFile
     private YamlMappingNode PartContent(YamlNode? node) =>
         node is null or YamlScalarNode { Value: "" }
             ? new YamlMappingNode()
-            : Mapping(node, Keywords.Sheet, Keywords.Features, Keywords.Choose);
+            : Mapping(node, Keywords.Sheet, Keywords.Features, Keywords.Checks, Keywords.Choose);
 
     private Layer ReadLayer(string name, YamlMappingNode content, params IRule[] counters)
     {
@@ -115,6 +115,7 @@ internal class RuleFile
         return new Layer(name, [.. counters, .. rules])
         {
             Features = content.Children.TryGetValue(Keywords.Features, out var features) ? Features(features, name) : [],
+            Checks = content.Children.TryGetValue(Keywords.Checks, out var checks) ? Checks(checks, name) : [],
             Choices = content.Children.TryGetValue(Keywords.Choose, out var choices) ? Choices(choices, name) : [],
             Groups = content.Children.TryGetValue(Keywords.Groups, out var groups) ? Names(groups) : [],
             Stacks = content.Children.TryGetValue(Keywords.Stacks, out var stacks) && TrueOrFalse(stacks),
@@ -127,6 +128,11 @@ internal class RuleFile
     private IReadOnlyList<Feature> Features(YamlNode features, string source) =>
         Mapping(features).Children
             .Select(line => new Feature(Text(line.Key), Text(line.Value), source))
+            .ToList();
+
+    private IReadOnlyList<Check> Checks(YamlNode checks, string source) =>
+        Mapping(checks).Children
+            .Select(line => new Check(Text(line.Key), Formula(line.Value).IsTrue, source))
             .ToList();
 
     private IReadOnlyList<Choice> Choices(YamlNode choices, string source) =>

@@ -1,31 +1,36 @@
 # The Monk of the System Reference Document 5.1.
 # Feature texts are short summaries, not the original wording.
 name: Monk
+as_first_class:
+  sheet:
+    # The whole d8 at first level, in place of the 5 of any other level.
+    HP: 3
+    StrengthSaveProficiency: { at_least: 1 }
+    DexteritySaveProficiency: { at_least: 1 }
+  choose:
+    Skills:
+      pick: 2
+      from:
+        - Acrobatics Proficiency
+        - Athletics Proficiency
+        - History Proficiency
+        - Insight Proficiency
+        - Religion Proficiency
+        - Stealth Proficiency
+  features:
+    Proficiencies: Simple weapons and shortswords. One type of artisan's tools or one musical instrument.
 levels:
   1:
     sheet:
-      # Hit die d8: 8 at first level, then 5 (the fixed value) for each level after.
-      HP: 8 + 5 * (MonkLevel - 1)
-      StrengthSaveProficiency: { at_least: 1 }
-      DexteritySaveProficiency: { at_least: 1 }
+      # Hit die d8: 5 (the fixed value) for each level.
+      HP: 5 * MonkLevel
       # Unarmored Defense.
       ArmorBase:
         at_least: 10 + DexterityMod + WisdomMod
         if: WearingArmor == 0 and WieldingShield == 0
       # The sides of the die: 4 is a d4.
       MartialArtsDie: 4
-    choose:
-      Skills:
-        pick: 2
-        from:
-          - Acrobatics Proficiency
-          - Athletics Proficiency
-          - History Proficiency
-          - Insight Proficiency
-          - Religion Proficiency
-          - Stealth Proficiency
     features:
-      Proficiencies: Simple weapons and shortswords. One type of artisan's tools or one musical instrument.
       Unarmored Defense: Without armor or a shield, your AC is 10 + your Dexterity modifier + your Wisdom modifier.
       Martial Arts: With unarmed strikes and monk weapons you can use Dexterity instead of Strength, roll your Martial Arts die for damage, and make one unarmed strike as a bonus action after you attack.
 

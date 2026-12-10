@@ -26,6 +26,13 @@ public record Layer(string Name, IReadOnlyList<IRule> Rules)
     /// </summary>
     public IReadOnlyDictionary<string, Layer> Parts { get; init; } = new Dictionary<string, Layer>();
 
+    /// <summary>
+    /// What this layer gives only when it is the first of the character's layers to have such a part.
+    /// The first level of a class keeps here the whole hit die and the saving throws:
+    /// they come from the first class of a character, and from no class it takes later.
+    /// </summary>
+    public Layer? AsFirstClass { get; init; }
+
     /// <summary>The layer that asked for this one, when it was picked for a choice.</summary>
     public string? AskedBy { get; init; }
 

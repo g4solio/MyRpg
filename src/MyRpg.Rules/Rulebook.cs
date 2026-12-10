@@ -68,5 +68,6 @@ public class Rulebook
                 $"{choice.Source} offers '{name}' for {choice.Name}, which is no layer and no group.");
     }
 
-    private static IEnumerable<Layer> WithParts(Layer layer) => layer.Parts.Values.Prepend(layer);
+    private static IEnumerable<Layer> WithParts(Layer layer) =>
+        [layer, .. layer.Parts.Values, .. layer.AsFirstClass is { } asFirstClass ? WithParts(asFirstClass) : []];
 }

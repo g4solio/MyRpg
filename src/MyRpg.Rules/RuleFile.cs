@@ -15,6 +15,8 @@ namespace MyRpg.Rules;
 /// </summary>
 internal class RuleFile
 {
+    private static readonly string[] ClassKeys = [Keywords.Name, Keywords.AsFirstClass, Keywords.Levels];
+
     private readonly string _file;
 
     private RuleFile(string file)
@@ -47,20 +49,36 @@ internal class RuleFile
     {
         var layer = Mapping(document,
             Keywords.Name, Keywords.Groups, Keywords.Stacks,
-            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.With, Keywords.Levels);
+            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.With,
+            Keywords.AsFirstClass, Keywords.Levels);
         var name = Text(Required(layer, Keywords.Name));
 
-        if (!layer.Children.TryGetValue(Keywords.Levels, out var levels))
-            return [ReadLayer(name, layer)];
+        if (layer.Children.ContainsKey(Keywords.Levels))
+            return Class(name, layer);
 
-        if (layer.Children.Count > 2)
-            throw Problem(layer,
-                $"a class has only '{Keywords.Name}' and '{Keywords.Levels}'; everything else goes inside a level.");
+        var misplaced = layer.Children.Keys.FirstOrDefault(key => Text(key) == Keywords.AsFirstClass);
+        if (misplaced != null)
+            throw Problem(misplaced, $"'{Keywords.AsFirstClass}' is only for a class, next to '{Keywords.Levels}'.");
 
-        return Levels(name, levels);
+        return [ReadLayer(name, layer)];
     }
 
-    private IEnumerable<Layer> Levels(string className, YamlNode node)
+    private IEnumerable<Layer> Class(string name, YamlMappingNode content)
+    {
+        if (content.Children.Keys.Any(key => !ClassKeys.Contains(Text(key))))
+            throw Problem(content,
+                $"a class has only '{Keywords.Name}', '{Keywords.AsFirstClass}' and '{Keywords.Levels}'; " +
+                "everything else goes inside a level.");
+
+        // "Monk as first class": the keyword, in words.
+        var asFirstClass = content.Children.TryGetValue(Keywords.AsFirstClass, out var part)
+            ? ReadLayer($"{name} {Keywords.AsFirstClass.Replace('_', ' ')}", PartContent(part))
+            : null;
+
+        return Levels(name, content.Children[Keywords.Levels], asFirstClass);
+    }
+
+    private IEnumerable<Layer> Levels(string className, YamlNode node, Layer? asFirstClass)
     {
         var levels = Mapping(node).Children.ToDictionary(level => Count(level.Key, "a level"), level => level.Value);
         var topLevel = levels.Keys.DefaultIfEmpty().Max();
@@ -69,11 +87,13 @@ internal class RuleFile
         // A level the file skips still counts as a level.
         for (var level = 1; level <= topLevel; level++)
         {
-            yield return ReadLayer(
+            var layer = ReadLayer(
                 $"{className} {level}",
                 PartContent(levels.GetValueOrDefault(level)),
                 new ConstantRule(Keywords.Level, 1),
                 new ConstantRule(classLevel, 1));
+
+            yield return level == 1 ? layer with { AsFirstClass = asFirstClass } : layer;
         }
     }
 
@@ -82,7 +102,7 @@ internal class RuleFile
             part => Text(part.Key),
             part => ReadLayer($"{name} {Keywords.With} {Text(part.Key)}", PartContent(part.Value)));
 
-    // A level of a class and a part of a layer hold the same things.
+    // A level of a class, what it gives as the first class and a part of a layer hold the same things.
     private YamlMappingNode PartContent(YamlNode? node) =>
         node is null or YamlScalarNode { Value: "" }
             ? new YamlMappingNode()

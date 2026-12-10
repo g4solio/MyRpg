@@ -29,6 +29,6 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 - Things carried but not worn: only what is worn is a layer of the character.
 - Armor without proficiency: nothing happens to who wears it. The disadvantage on Stealth of some armors is only described in words.
 - Two shields: both add to the armor class.
-- Multiclassing: levels, proficiency bonus and Extra Attack are right, but a class gives its first-level hit points, saving throws and skills even when it is not the first class.
+- Multiclassing: what a class gives only when it is not the first one, like its shorter list of proficiencies. The ability scores a second class asks for are not checked.
 - Rolled hit points: every level after the first uses the fixed value of the hit die.
 - Remarkable Athlete on plain ability checks: the sheet has the skills and initiative, not the bare Strength, Dexterity and Constitution checks.

@@ -1,30 +1,36 @@
 # The Fighter of the System Reference Document 5.1.
 # Feature texts are short summaries, not the original wording.
 name: Fighter
+as_first_class:
+  sheet:
+    # The whole d10 at first level, in place of the 6 of any other level.
+    HP: 4
+    StrengthSaveProficiency: { at_least: 1 }
+    ConstitutionSaveProficiency: { at_least: 1 }
+  choose:
+    Skills:
+      pick: 2
+      from:
+        - Acrobatics Proficiency
+        - Animal Handling Proficiency
+        - Athletics Proficiency
+        - History Proficiency
+        - Insight Proficiency
+        - Intimidation Proficiency
+        - Perception Proficiency
+        - Survival Proficiency
+  features:
+    Proficiencies: All armor and shields. Simple and martial weapons.
 levels:
   1:
     sheet:
-      # Hit die d10: 10 at first level, then 6 (the fixed value) for each level after.
-      HP: 10 + 6 * (FighterLevel - 1)
-      StrengthSaveProficiency: { at_least: 1 }
-      ConstitutionSaveProficiency: { at_least: 1 }
+      # Hit die d10: 6 (the fixed value) for each level.
+      HP: 6 * FighterLevel
     choose:
-      Skills:
-        pick: 2
-        from:
-          - Acrobatics Proficiency
-          - Animal Handling Proficiency
-          - Athletics Proficiency
-          - History Proficiency
-          - Insight Proficiency
-          - Intimidation Proficiency
-          - Perception Proficiency
-          - Survival Proficiency
       Fighting Style:
         pick: 1
         from: Fighting Style
     features:
-      Proficiencies: All armor and shields. Simple and martial weapons.
       Fighting Style: You adopt one style of fighting as your specialty.
       Second Wind: As a bonus action, regain 1d10 + your fighter level hit points. Once per short or long rest.
 

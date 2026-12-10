@@ -46,7 +46,8 @@ internal class RuleFile
     private IEnumerable<Layer> Layers(YamlNode document)
     {
         var layer = Mapping(document,
-            Keywords.Name, Keywords.Groups, Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.Levels);
+            Keywords.Name, Keywords.Groups, Keywords.Stacks,
+            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.Levels);
         var name = Text(Required(layer, Keywords.Name));
 
         if (!layer.Children.TryGetValue(Keywords.Levels, out var levels))
@@ -90,6 +91,7 @@ internal class RuleFile
             Features = content.Children.TryGetValue(Keywords.Features, out var features) ? Features(features, name) : [],
             Choices = content.Children.TryGetValue(Keywords.Choose, out var choices) ? Choices(choices, name) : [],
             Groups = content.Children.TryGetValue(Keywords.Groups, out var groups) ? Names(groups) : [],
+            Stacks = content.Children.TryGetValue(Keywords.Stacks, out var stacks) && TrueOrFalse(stacks),
         };
     }
 
@@ -160,6 +162,9 @@ internal class RuleFile
 
     private YamlNode Required(YamlMappingNode mapping, string key) =>
         mapping.Children.TryGetValue(key, out var node) ? node : throw Problem(mapping, $"'{key}' is missing.");
+
+    private bool TrueOrFalse(YamlNode node) =>
+        bool.TryParse(Text(node), out var answer) ? answer : throw Problem(node, "expected true or false here.");
 
     private int Count(YamlNode node, string what) =>
         int.TryParse(Text(node), out var count) && count >= 1

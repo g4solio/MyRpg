@@ -46,6 +46,7 @@ sheet:
 | `features` | What the layer lets the character do, in words. |
 | `choose` | What the layer asks the player to pick. |
 | `groups` | The groups the layer is in, so a choice can offer it. |
+| `stacks` | `true` when one choice can pick the layer more than once. |
 | `levels` | Only for a class, in place of everything but `name`. |
 
 ## Values
@@ -166,10 +167,35 @@ So `from: Skill Proficiency` offers every skill without listing them, and a new 
 that names its group, without touching the layers that ask.
 
 The picked layers join the character right after the layer that asked.
+In the steps of a value a picked layer is shown with the layer that asked for it: `Monk 1: Stealth Proficiency`.
 A picked layer can ask a choice of its own, like a feat that grants a skill.
 
-The player must pick exactly as many layers as asked, all different, all on offer.
+The player must pick exactly as many layers as asked, all on offer, and all different unless they stack (see below).
 A name in `from` that is no layer and no group is an error when the rules are read.
+
+### Picking the same layer twice
+
+Some options can be taken more than once. The option says so itself, with `stacks`:
+
+```yaml
+name: Strength +1
+groups: Ability Increase
+stacks: true
+sheet:
+  Strength: { add: 1 }
+```
+
+The choice stays as it is. With six such layers, one per ability, this is an ability score improvement:
++2 to one ability is the same layer twice, +1 to two abilities is two layers.
+
+```yaml
+choose:
+  Ability Score Improvement:
+    pick: 2
+    from: Ability Increase
+```
+
+A pick may not lead back to the layer that asked for it, directly or through the layers it picked.
 
 ## Classes
 

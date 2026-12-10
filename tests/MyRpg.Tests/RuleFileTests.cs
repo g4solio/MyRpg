@@ -83,6 +83,18 @@ public class RuleFileTests
     }
 
     [Test]
+    public void StacksIsTrueOrFalse()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Strength +1
+            stacks: twice
+            """);
+
+        parsing.Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 2: expected true or false here.");
+    }
+
+    [Test]
     public void UnknownLayerListsTheKnownOnes()
     {
         var rules = TestRulebook.Load();

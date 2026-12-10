@@ -124,6 +124,30 @@ public class MonkTests
     }
 
     [Test]
+    public void AbilityScoreImprovement()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var monk = Monk(4);
+        monk.Set("Dexterity", 15);
+        var improvement = monk.Choices.Single(choice => choice.Name == "Ability Score Improvement");
+
+        monk.Choose(improvement, rules.Layer("Dexterity +1"), rules.Layer("Dexterity +1"));
+
+        monk.Sheet["Dexterity"].Should().Be(17, "15 + 2");
+        monk.Sheet["DexterityMod"].Should().Be(3, "17 => +3");
+        monk.Sheet.Explain("Dexterity").Select(step => step.Source)
+            .Should().Equal("Base", "Player", "Monk 4: Dexterity +1", "Monk 4: Dexterity +1");
+
+        monk.Choose(improvement, rules.Layer("Dexterity +1"), rules.Layer("Wisdom +1"));
+
+        monk.Sheet["Dexterity"].Should().Be(16, "15 + 1");
+        monk.Sheet["Wisdom"].Should().Be(1, "0 + 1");
+
+        Monk(20).Choices.Count(choice => choice.Name == "Ability Score Improvement")
+            .Should().Be(5, "levels 4, 8, 12, 16 and 19");
+    }
+
+    [Test]
     public void Features()
     {
         Monk(1).Sheet.Features.Select(feature => feature.Name)

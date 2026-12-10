@@ -52,6 +52,10 @@ levels:
   4:
     sheet:
       SlowFallReduction: 5 * MonkLevel
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
       Slow Fall: Use your reaction to reduce falling damage by five times your monk level.
@@ -76,6 +80,10 @@ levels:
       Stillness of Mind: Use your action to end one effect on yourself that is causing you to be charmed or frightened.
 
   8:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
 
@@ -94,6 +102,10 @@ levels:
       MartialArtsDie: { add: 2 }
 
   12:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
 
@@ -117,6 +129,10 @@ levels:
       Timeless Body: You no longer suffer the frailty of old age and cannot be aged magically. You no longer need food or water.
 
   16:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
 
@@ -131,6 +147,10 @@ levels:
       Empty Body: Spend 4 ki points to become invisible for 1 minute, with resistance to all damage except force. Spend 8 ki points to cast Astral Projection without material components.
 
   19:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
 

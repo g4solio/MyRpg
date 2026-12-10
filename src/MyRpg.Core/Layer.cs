@@ -16,4 +16,7 @@ public record Layer(string Name, IReadOnlyList<IRule> Rules)
     /// A choice can offer a whole group.
     /// </summary>
     public IReadOnlyList<string> Groups { get; init; } = [];
+
+    /// <summary>Whether one choice can pick this layer more than once, like +1 to an ability score.</summary>
+    public bool Stacks { get; init; }
 }

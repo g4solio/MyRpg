@@ -53,7 +53,8 @@ public class ChoiceTests
         _rogue.Sheet["Stealth"].Should().Be(2);
         _rogue.Sheet["Arcana"].Should().Be(2);
         _rogue.Sheet["History"].Should().Be(0, "not picked");
-        _rogue.Sheet.Explain("Stealth").Select(step => step.Source).Should().Equal("Base", "Stealth Training");
+        _rogue.Sheet.Explain("Stealth").Select(step => step.Source)
+            .Should().Equal(["Base", "Rogue: Stealth Training"], "a pick is shown with the layer that asked for it");
         _rogue.OpenChoices.Select(choice => choice.Name).Should().Equal("Hobby");
     }
 
@@ -98,6 +99,49 @@ public class ChoiceTests
     }
 
     [Test]
+    public void LayerThatStacksCanBePickedManyTimes()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Strength: 10
+              Dexterity: 10
+            ---
+            name: Veteran
+            choose:
+              Training:
+                pick: 3
+                from: Increase
+            ---
+            name: Strength +1
+            groups: Increase
+            stacks: true
+            sheet:
+              Strength: { add: 1 }
+            ---
+            name: Dexterity +1
+            groups: Increase
+            stacks: true
+            sheet:
+              Dexterity: { add: 1 }
+            """);
+        var veteran = new Character(rules.Layer("Base"));
+        veteran.Add(rules.Layer("Veteran"));
+        var training = veteran.Choices.Single();
+
+        var strength = rules.Layer("Strength +1");
+
+        veteran.Choose(training, strength, strength, strength);
+        veteran.Sheet["Strength"].Should().Be(13, "10 + 1 + 1 + 1");
+        veteran.Sheet.Explain("Strength").Select(step => step.Source)
+            .Should().Equal("Base", "Veteran: Strength +1", "Veteran: Strength +1", "Veteran: Strength +1");
+
+        veteran.Choose(training, strength, strength, rules.Layer("Dexterity +1"));
+        veteran.Sheet["Strength"].Should().Be(12, "10 + 1 + 1");
+        veteran.Sheet["Dexterity"].Should().Be(11, "10 + 1");
+    }
+
+    [Test]
     public void ChoosingAgainReplacesTheAnswer()
     {
         _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
@@ -120,7 +164,8 @@ public class ChoiceTests
             .Should().Throw<ArgumentException>().WithMessage("Rogue does not offer 'History Training' for Skills.");
 
         _rogue.Invoking(rogue => rogue.Choose(skills, stealth, stealth))
-            .Should().Throw<ArgumentException>().WithMessage("Rogue asks for 2 different Skills.");
+            .Should().Throw<ArgumentException>()
+            .WithMessage("'Stealth Training' can be picked only once for Skills of Rogue.");
 
         new Character(_rules.Layer("Base")).Invoking(nobody => nobody.Choose(skills, stealth, stealth))
             .Should().Throw<ArgumentException>().WithMessage("No layer of the character asks for Skills of Rogue.");

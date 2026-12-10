@@ -170,12 +170,13 @@ The picked layers join the character right after the layer that asked.
 In the steps of a value a picked layer is shown with the layer that asked for it: `Monk 1: Stealth Proficiency`.
 A picked layer can ask a choice of its own, like a feat that grants a skill.
 
-The player must pick exactly as many layers as asked, all on offer, and all different unless they stack (see below).
+The player must pick exactly as many layers as asked, all on offer, and each only once unless it stacks (see below).
 A name in `from` that is no layer and no group is an error when the rules are read.
 
-### Picking the same layer twice
+### Picking the same layer more than once
 
-Some options can be taken more than once. The option says so itself, with `stacks`:
+Some options can be taken more than once: twice, or as many times as the choice has picks.
+The option says so itself, with `stacks`:
 
 ```yaml
 name: Strength +1

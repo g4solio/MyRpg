@@ -99,7 +99,7 @@ public class ChoiceTests
     }
 
     [Test]
-    public void LayerThatStacksCanBePickedTwice()
+    public void LayerThatStacksCanBePickedManyTimes()
     {
         var rules = Rulebook.Parse("""
             name: Base
@@ -110,7 +110,7 @@ public class ChoiceTests
             name: Veteran
             choose:
               Training:
-                pick: 2
+                pick: 3
                 from: Increase
             ---
             name: Strength +1
@@ -129,13 +129,15 @@ public class ChoiceTests
         veteran.Add(rules.Layer("Veteran"));
         var training = veteran.Choices.Single();
 
-        veteran.Choose(training, rules.Layer("Strength +1"), rules.Layer("Strength +1"));
-        veteran.Sheet["Strength"].Should().Be(12, "10 + 1 + 1");
-        veteran.Sheet.Explain("Strength").Select(step => step.Source)
-            .Should().Equal("Base", "Veteran: Strength +1", "Veteran: Strength +1");
+        var strength = rules.Layer("Strength +1");
 
-        veteran.Choose(training, rules.Layer("Strength +1"), rules.Layer("Dexterity +1"));
-        veteran.Sheet["Strength"].Should().Be(11, "10 + 1");
+        veteran.Choose(training, strength, strength, strength);
+        veteran.Sheet["Strength"].Should().Be(13, "10 + 1 + 1 + 1");
+        veteran.Sheet.Explain("Strength").Select(step => step.Source)
+            .Should().Equal("Base", "Veteran: Strength +1", "Veteran: Strength +1", "Veteran: Strength +1");
+
+        veteran.Choose(training, strength, strength, rules.Layer("Dexterity +1"));
+        veteran.Sheet["Strength"].Should().Be(12, "10 + 1 + 1");
         veteran.Sheet["Dexterity"].Should().Be(11, "10 + 1");
     }
 

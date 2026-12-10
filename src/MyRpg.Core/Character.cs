@@ -59,9 +59,12 @@ public class Character
         if (notOffered != null)
             throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
 
-        var twice = picks.Where(pick => !pick.Stacks).GroupBy(pick => pick.Name).FirstOrDefault(same => same.Count() > 1);
-        if (twice != null)
-            throw new ArgumentException($"'{twice.Key}' can be picked only once for {asked.Name} of {asked.Source}.");
+        // A layer that stacks can be picked as many times as the choice has picks; any other only once.
+        var moreThanOnce = picks.Where(pick => !pick.Stacks).GroupBy(pick => pick.Name)
+            .FirstOrDefault(same => same.Count() > 1);
+        if (moreThanOnce != null)
+            throw new ArgumentException(
+                $"'{moreThanOnce.Key}' can be picked only once for {asked.Name} of {asked.Source}.");
 
         var loop = picks.FirstOrDefault(pick => LeadsTo(pick, asked.Source));
         if (loop != null)

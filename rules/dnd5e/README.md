@@ -11,7 +11,7 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 ## What is here
 - `base.yml`: the values every character has (abilities, saves, skills, AC, HP).
 - `skills.yml`: proficiency in each skill, as layers a choice can offer. They share the group `Skill Proficiency`.
-- `abilities.yml`: one point more in each ability score, as layers a choice can take twice. They share the group `Ability Increase`.
+- `abilities.yml`: one point more in each ability score, as layers a choice can take more than once. They share the group `Ability Increase`.
 - `classes/monk.yml`: the Monk, levels 1 to 20.
 
 ## Not modelled yet

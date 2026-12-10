@@ -24,6 +24,7 @@ internal static class Keywords
     {
         ["add"] = Operation.Add,
         ["at_least"] = Operation.AtLeast,
+        ["at_most"] = Operation.AtMost,
     };
 
     public static string Of(Operation operation) =>

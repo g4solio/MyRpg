@@ -1,0 +1,33 @@
+# The fighting styles of the System Reference Document 5.1, as layers a choice can offer.
+# Feature texts are short summaries, not the original wording.
+name: Archery Fighting Style
+groups: Fighting Style
+features:
+  Archery: You gain +2 to attack rolls with ranged weapons.
+---
+name: Defense Fighting Style
+groups: Fighting Style
+sheet:
+  AC: { add: 1, if: WearingArmor == 1 }
+features:
+  Defense: You gain +1 to AC while you are wearing armor.
+---
+name: Dueling Fighting Style
+groups: Fighting Style
+features:
+  Dueling: You gain +2 to damage rolls with a melee weapon held in one hand, when you wield no other weapon.
+---
+name: Great Weapon Fighting Style
+groups: Fighting Style
+features:
+  Great Weapon Fighting: With a melee weapon held in two hands you can reroll a 1 or 2 on a damage die, and must use the new roll.
+---
+name: Protection Fighting Style
+groups: Fighting Style
+features:
+  Protection: While you wield a shield you can use your reaction to give disadvantage to an attack against a creature within 5 feet of you, other than you.
+---
+name: Two-Weapon Fighting Style
+groups: Fighting Style
+features:
+  Two-Weapon Fighting: You add your ability modifier to the damage of the attack you make with your second weapon.

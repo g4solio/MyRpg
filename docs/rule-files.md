@@ -80,15 +80,24 @@ The engine gives up after 20 passes and names the values that keep moving.
 |---|---|
 | `add` | Adds the amount. |
 | `at_least` | Raises the value to the amount, if it is lower. |
+| `at_most` | Lowers the value to the amount, if it is higher. |
 
 ```yaml
 name: Belt of Giant Strength
 sheet:
   Strength: { at_least: 21 }
+---
+name: Improved Critical
+sheet:
+  CriticalOn: { at_most: 19 }
 ```
 
 The operations are applied in the order of the table, whatever the order of the layers:
-first everything that adds, then `at_least`. A line has exactly one operation.
+first everything that adds, then `at_least`, then `at_most`. A line has exactly one operation.
+
+```
+  Strength   15 --add 2--> 17 --at_least 21--> 21 --at_most 20--> 20
+```
 
 When something replaces a formula rather than adding to it, give the formula a value of its own.
 The base rules say `ArmorBase: 10 + DexterityMod` and `AC: ArmorBase`;
@@ -263,7 +272,7 @@ levels:
 - A rulebook is a folder. Every `.yml` file in it is read, subfolders included.
 - A file can hold several layers, separated by a line with `---`.
 - A layer can name layers of any other file.
-- A mistake is reported with its file and line: `classes/monk.yml, line 12: unknown key 'ad'; expected one of: add, at_least, if.`
+- A mistake is reported with its file and line: `classes/monk.yml, line 12: unknown key 'ad'; expected one of: add, at_least, at_most, if.`
 
 ## Using the rules from code
 

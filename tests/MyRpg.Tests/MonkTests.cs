@@ -30,8 +30,8 @@ public class MonkTests
         sheet["Level"].Should().Be(level);
         sheet["Proficiency"].Should().Be(proficiency);
         sheet["MartialArtsDie"].Should().Be(martialArtsDie);
-        ValueOrZero(sheet, "KiPoints").Should().Be(kiPoints);
-        ValueOrZero(sheet, "UnarmoredMovement").Should().Be(unarmoredMovement);
+        sheet.ValueOrZero("KiPoints").Should().Be(kiPoints);
+        sheet.ValueOrZero("UnarmoredMovement").Should().Be(unarmoredMovement);
     }
 
     [Test]
@@ -52,7 +52,7 @@ public class MonkTests
     {
         var monk = Monk(6);
 
-        monk.Sheet["Speed"].Should().Be(15, "no race yet, so 0 + 15");
+        monk.Sheet["Speed"].Should().Be(15, "no race, so 0 + 15");
 
         monk.Set("WieldingShield", 1);
         monk.Sheet["Speed"].Should().Be(0, "a shield takes the bonus away");
@@ -129,7 +129,7 @@ public class MonkTests
         var rules = TestRulebook.Dnd5e();
         var monk = Monk(4);
         monk.Set("Dexterity", 15);
-        var improvement = monk.Choices.Single(choice => choice.Name == "Ability Score Improvement");
+        var improvement = monk.ChoiceNamed("Ability Score Improvement");
 
         monk.Choose(improvement, rules.Layer("Dexterity +1"), rules.Layer("Dexterity +1"));
 
@@ -152,25 +152,25 @@ public class MonkTests
     {
         var rules = TestRulebook.Dnd5e();
         var monk = Monk(5);
-        var tradition = monk.Choices.Single(choice => choice.Name == "Monastic Tradition");
+        var tradition = monk.ChoiceNamed("Monastic Tradition");
         rules.Options(tradition).Select(option => option.Name).Should().Equal("Way of the Open Hand");
 
         monk.Choose(tradition, rules.Layer("Way of the Open Hand"));
 
-        FeatureNames(monk).Should().Contain("Open Hand Technique", "it comes with Monk 3");
-        FeatureNames(monk).Should().NotContain("Wholeness of Body", "it waits for Monk 6");
+        monk.FeatureNames().Should().Contain("Open Hand Technique", "it comes with Monk 3");
+        monk.FeatureNames().Should().NotContain("Wholeness of Body", "it waits for Monk 6");
         monk.Sheet.Defines("WholenessOfBodyHealing").Should().BeFalse();
 
         monk.Add(rules.Layer("Monk 6"));
 
-        FeatureNames(monk).Should().ContainInOrder("Ki-Empowered Strikes", "Wholeness of Body");
+        monk.FeatureNames().Should().ContainInOrder("Ki-Empowered Strikes", "Wholeness of Body");
         monk.Sheet["WholenessOfBodyHealing"].Should().Be(18, "3 * 6 levels");
         monk.Sheet.Explain("WholenessOfBodyHealing").Single().Source.Should().Be("Way of the Open Hand with Monk 6");
 
         var master = Monk(17);
         master.Choose(tradition, rules.Layer("Way of the Open Hand"));
 
-        FeatureNames(master).Should().ContainInOrder(
+        master.FeatureNames().Should().ContainInOrder(
             "Open Hand Technique", "Wholeness of Body", "Tranquility", "Quivering Palm");
     }
 
@@ -187,16 +187,6 @@ public class MonkTests
     private static Character Monk(int level)
     {
         var rules = TestRulebook.Dnd5e();
-        var monk = new Character(rules.Layer("Base"));
-
-        for (var monkLevel = 1; monkLevel <= level; monkLevel++)
-            monk.Add(rules.Layer($"Monk {monkLevel}"));
-
-        return monk;
+        return new Character(rules.Layer("Base")).WithLevels(rules, "Monk", level);
     }
-
-    private static IEnumerable<string> FeatureNames(Character character) =>
-        character.Sheet.Features.Select(feature => feature.Name);
-
-    private static double ValueOrZero(Sheet sheet, string value) => sheet.Defines(value) ? sheet[value] : 0;
 }

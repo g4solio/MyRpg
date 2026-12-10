@@ -98,6 +98,56 @@ public class SheetEngineTests
     }
 
     [Test]
+    public void AtMostLowersAValueThatIsHigher()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              CriticalOn: 20
+            ---
+            name: Superior Critical
+            sheet:
+              CriticalOn: { at_most: 18 }
+            ---
+            name: Improved Critical
+            sheet:
+              CriticalOn: { at_most: 19 }
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Add(rules.Layer("Improved Critical"));
+        character.Sheet["CriticalOn"].Should().Be(19, "20 is above 19");
+
+        character.Add(rules.Layer("Superior Critical"));
+        character.Sheet["CriticalOn"].Should().Be(18, "the lowest limit wins: 20, at most 19, at most 18");
+    }
+
+    [Test]
+    public void AtMostComesAfterAtLeast()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Strength: 0
+            ---
+            name: Curse of Weakness
+            sheet:
+              Strength: { at_most: 8 }
+            ---
+            name: Belt of Giant Strength
+            sheet:
+              Strength: { at_least: 21 }
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Set("Strength", 15);
+
+        character.Add(rules.Layer("Curse of Weakness"));
+        character.Add(rules.Layer("Belt of Giant Strength"));
+
+        character.Sheet["Strength"].Should().Be(8, "15, lifted to 21 by the belt, then held at 8 by the curse");
+    }
+
+    [Test]
     public void OperationsKeepTheirOrderWhateverTheLayerOrder()
     {
         var rules = Rulebook.Parse("""

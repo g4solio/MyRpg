@@ -31,7 +31,7 @@ sheet:
   HP: 10 + ConstitutionMod
 ```
 
-Besides `add` there is `at_least`, for a value that is never lower than something,
+Besides `add` there are `at_least` and `at_most`, for a value that is never lower or never higher than something,
 and any line can have an `if`:
 
 ```yaml

@@ -47,7 +47,7 @@ internal class RuleFile
     {
         var layer = Mapping(document,
             Keywords.Name, Keywords.Groups, Keywords.Stacks,
-            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.Levels);
+            Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.With, Keywords.Levels);
         var name = Text(Required(layer, Keywords.Name));
 
         if (!layer.Children.TryGetValue(Keywords.Levels, out var levels))
@@ -71,13 +71,19 @@ internal class RuleFile
         {
             yield return ReadLayer(
                 $"{className} {level}",
-                LevelContent(levels.GetValueOrDefault(level)),
+                PartContent(levels.GetValueOrDefault(level)),
                 new ConstantRule(Keywords.Level, 1),
                 new ConstantRule(classLevel, 1));
         }
     }
 
-    private YamlMappingNode LevelContent(YamlNode? node) =>
+    private IReadOnlyDictionary<string, Layer> Parts(YamlNode parts, string name) =>
+        Mapping(parts).Children.ToDictionary(
+            part => Text(part.Key),
+            part => ReadLayer($"{name} {Keywords.With} {Text(part.Key)}", PartContent(part.Value)));
+
+    // A level of a class and a part of a layer hold the same things.
+    private YamlMappingNode PartContent(YamlNode? node) =>
         node is null or YamlScalarNode { Value: "" }
             ? new YamlMappingNode()
             : Mapping(node, Keywords.Sheet, Keywords.Features, Keywords.Choose);
@@ -92,6 +98,9 @@ internal class RuleFile
             Choices = content.Children.TryGetValue(Keywords.Choose, out var choices) ? Choices(choices, name) : [],
             Groups = content.Children.TryGetValue(Keywords.Groups, out var groups) ? Names(groups) : [],
             Stacks = content.Children.TryGetValue(Keywords.Stacks, out var stacks) && TrueOrFalse(stacks),
+            Parts = content.Children.TryGetValue(Keywords.With, out var parts)
+                ? Parts(parts, name)
+                : new Dictionary<string, Layer>(),
         };
     }
 

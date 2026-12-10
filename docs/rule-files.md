@@ -47,6 +47,7 @@ sheet:
 | `choose` | What the layer asks the player to pick. |
 | `groups` | The groups the layer is in, so a choice can offer it. |
 | `stacks` | `true` when one choice can pick the layer more than once. |
+| `with` | Parts of the layer that wait for another layer. |
 | `levels` | Only for a class, in place of everything but `name`. |
 
 ## Values
@@ -197,6 +198,42 @@ choose:
 ```
 
 A pick may not lead back to the layer that asked for it, directly or through the layers it picked.
+
+## Parts that wait for another layer
+
+A layer can keep some of what it gives for later. Under `with`, each part names the layer it waits for
+and joins the character once that layer is on it:
+
+```yaml
+name: Way of the Open Hand
+groups: Monastic Tradition
+with:
+  Monk 3:
+    features:
+      Open Hand Technique: After a Flurry of Blows hit you can knock the target prone, push it or stop its reactions.
+  Monk 6:
+    sheet:
+      WholenessOfBodyHealing: 3 * MonkLevel
+    features:
+      Wholeness of Body: As an action, regain hit points equal to three times your monk level.
+```
+
+```
+  Monk 3  -- asks "Monastic Tradition" -->  Way of the Open Hand
+                                              |
+  Monk 3  is on the character  ------------>  +-- with Monk 3   joins
+  Monk 6  is on the character  ------------>  +-- with Monk 6   joins
+  Monk 11 is not there yet                    +-- with Monk 11  waits
+```
+
+This is how a subclass is written: the Monk asks for its tradition once, at level 3,
+and the tradition grows as the Monk gains levels.
+
+- A part holds `sheet`, `features` and `choose`, like a level of a class.
+- A part joins right after the layer it waits for, and shows in the steps of a value as `Way of the Open Hand with Monk 6`.
+- A part waits for a layer, not for a number. "From character level 5" is still an `if` on a line of the sheet.
+- A part waits for a layer the player added or picked. It does not wait for another part.
+- A part that names no layer is an error when the rules are read.
 
 ## Classes
 

@@ -45,6 +45,10 @@ levels:
       Unarmored Movement: Your speed increases while you wear no armor and wield no shield.
 
   3:
+    choose:
+      Monastic Tradition:
+        pick: 1
+        from: Monastic Tradition
     features:
       Monastic Tradition: You commit to a monastic tradition. It grants features at levels 3, 6, 11 and 17.
       Deflect Missiles: Use your reaction to reduce the damage of a ranged weapon attack that hits you by 1d10 + your Dexterity modifier + your monk level. If that brings it to 0 you catch the missile, and can spend 1 ki point to throw it back.

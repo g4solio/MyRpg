@@ -75,15 +75,22 @@ public class Character
         _sheet = null;
     }
 
-    private IEnumerable<Layer> Stack() =>
-        new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks);
+    private IEnumerable<Layer> Stack()
+    {
+        var layers = new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
+        var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
+
+        // A part joins right after the layer it waits for, with what was picked for its own choices.
+        // ponytail: a part waits for a layer the player added or picked, not for another part
+        // nor for a layer picked inside a part. Lay the parts out again until nothing joins if a rule needs that.
+        return layers.SelectMany(layer => waiting[layer.Name].SelectMany(WithPicks).Prepend(layer));
+    }
 
     // This ends because Choose keeps no answer that leads back to the layer that asked.
     private IEnumerable<Layer> WithPicks(Layer layer) =>
         [layer, .. layer.Choices.SelectMany(Picks).Select(pick => PickedFor(layer, pick)).SelectMany(WithPicks)];
 
-    // The steps of a value show a picked layer with the layer that asked for it: "Monk 4: Strength +1".
-    private static Layer PickedFor(Layer asker, Layer pick) => pick with { Name = $"{asker.Name}: {pick.Name}" };
+    private static Layer PickedFor(Layer asker, Layer pick) => pick with { AskedBy = asker.Source };
 
     private bool LeadsTo(Layer layer, string name) =>
         layer.Name == name || layer.Choices.SelectMany(Picks).Any(pick => LeadsTo(pick, name));

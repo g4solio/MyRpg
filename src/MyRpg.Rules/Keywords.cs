@@ -13,6 +13,7 @@ internal static class Keywords
     public const string Choose = "choose";
     public const string Pick = "pick";
     public const string From = "from";
+    public const string With = "with";
     public const string Levels = "levels";
     public const string Condition = "if";
 

@@ -30,10 +30,10 @@ public static class SheetEngine
                 var reader = new SheetReader(previous);
 
                 foreach (var change in rule.Apply(reader))
-                    sheet.Add(change.Value, new Contribution(layer.Name, change.Operation, change.Amount, reader.Reads));
+                    sheet.Add(change.Value, new Contribution(layer.Source, change.Operation, change.Amount, reader.Reads));
 
                 foreach (var value in reader.UndefinedReads)
-                    undefinedReads.Add($"{layer.Name} ({rule}) reads '{value}', which nothing defines.");
+                    undefinedReads.Add($"{layer.Source} ({rule}) reads '{value}', which nothing defines.");
             }
 
             stillChanging = sheet.DifferencesWith(previous).ToList();

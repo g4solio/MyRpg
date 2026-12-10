@@ -1,0 +1,50 @@
+namespace MyRpg.Tests;
+
+public class DwarfTests
+{
+    [Test]
+    public void Traits()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var dwarf = new Character(rules.Layer("Base"));
+        dwarf.Set("Constitution", 14);
+
+        dwarf.Add(rules.Layer("Dwarf"));
+
+        dwarf.Sheet["Constitution"].Should().Be(16, "14 + 2");
+        dwarf.Sheet["Speed"].Should().Be(25);
+        dwarf.Sheet["Darkvision"].Should().Be(60);
+        dwarf.FeatureNames().Should().Contain("Dwarven Resilience");
+    }
+
+    [Test]
+    public void HillDwarf()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var dwarf = new Character(rules.Layer("Base")).WithLevels(rules, "Fighter", 3);
+        dwarf.Set("Constitution", 14);
+        dwarf.Set("Wisdom", 12);
+        dwarf.Add(rules.Layer("Dwarf"));
+        var subrace = dwarf.ChoiceNamed("Subrace");
+        rules.Options(subrace).Select(option => option.Name).Should().Equal("Hill Dwarf");
+
+        dwarf.Sheet["HP"].Should().Be(31, "10 + 2 levels * 6 + 3 levels * 3 Constitution");
+
+        dwarf.Choose(subrace, rules.Layer("Hill Dwarf"));
+
+        dwarf.Sheet["Wisdom"].Should().Be(13, "12 + 1");
+        dwarf.Sheet["HP"].Should().Be(34, "Dwarven Toughness: 1 more for each of the 3 levels");
+        dwarf.Sheet.Explain("Wisdom").Last().Source.Should().Be("Dwarf: Hill Dwarf");
+    }
+
+    [Test]
+    public void SpeedOfTheRaceAndOfTheClassAddUp()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var dwarf = new Character(rules.Layer("Base")).WithLevels(rules, "Monk", 2);
+
+        dwarf.Add(rules.Layer("Dwarf"));
+
+        dwarf.Sheet["Speed"].Should().Be(35, "25 Dwarf + 10 Unarmored Movement");
+    }
+}

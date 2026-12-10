@@ -1,0 +1,128 @@
+# The Fighter of the System Reference Document 5.1.
+# Feature texts are short summaries, not the original wording.
+name: Fighter
+levels:
+  1:
+    sheet:
+      # Hit die d10: 10 at first level, then 6 (the fixed value) for each level after.
+      HP: 10 + 6 * (FighterLevel - 1)
+      StrengthSaveProficiency: { at_least: 1 }
+      ConstitutionSaveProficiency: { at_least: 1 }
+    choose:
+      Skills:
+        pick: 2
+        from:
+          - Acrobatics Proficiency
+          - Animal Handling Proficiency
+          - Athletics Proficiency
+          - History Proficiency
+          - Insight Proficiency
+          - Intimidation Proficiency
+          - Perception Proficiency
+          - Survival Proficiency
+      Fighting Style:
+        pick: 1
+        from: Fighting Style
+    features:
+      Proficiencies: All armor and shields. Simple and martial weapons.
+      Fighting Style: You adopt one style of fighting as your specialty.
+      Second Wind: As a bonus action, regain 1d10 + your fighter level hit points. Once per short or long rest.
+
+  2:
+    sheet:
+      ActionSurgeUses: 1
+    features:
+      Action Surge: On your turn you can take one more action. Once per short or long rest, and twice from level 17, though only once in the same turn.
+
+  3:
+    choose:
+      Martial Archetype:
+        pick: 1
+        from: Martial Archetype
+    features:
+      Martial Archetype: You choose an archetype. It grants features at levels 3, 7, 10, 15 and 18.
+
+  4:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  5:
+    sheet:
+      Attacks: { at_least: 2 }
+    features:
+      Extra Attack: You can attack twice when you take the Attack action. Three times from level 11, and four times at level 20.
+
+  6:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  8:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  9:
+    sheet:
+      IndomitableUses: 1
+    features:
+      Indomitable: You can reroll a saving throw you fail, and must use the new roll. Once per long rest, twice from level 13 and three times from level 17.
+
+  11:
+    sheet:
+      Attacks: { at_least: 3 }
+
+  12:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  13:
+    sheet:
+      IndomitableUses: { add: 1 }
+
+  14:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  16:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  17:
+    sheet:
+      ActionSurgeUses: { add: 1 }
+      IndomitableUses: { add: 1 }
+
+  19:
+    choose:
+      Ability Score Improvement:
+        pick: 2
+        from: Ability Increase
+    features:
+      Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
+
+  20:
+    sheet:
+      Attacks: { at_least: 4 }

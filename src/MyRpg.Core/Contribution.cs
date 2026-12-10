@@ -10,6 +10,7 @@ public record Contribution(string Source, Operation Operation, double Amount, IR
     {
         Operation.Add => total + Amount,
         Operation.AtLeast => Math.Max(total, Amount),
+        Operation.AtMost => Math.Min(total, Amount),
         _ => throw new ArgumentOutOfRangeException(nameof(Operation), Operation, "Unknown operation.")
     };
 }

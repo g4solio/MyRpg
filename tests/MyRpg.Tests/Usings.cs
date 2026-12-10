@@ -13,3 +13,25 @@ public static class TestRulebook
     public static Rulebook Dnd5e() =>
         Rulebook.Load(Path.Combine(TestContext.CurrentContext.TestDirectory, "rules", "dnd5e"));
 }
+
+public static class TestCharacters
+{
+    /// <summary>Adds the levels of a class, from the first to the one given.</summary>
+    public static Character WithLevels(this Character character, Rulebook rules, string className, int upTo)
+    {
+        for (var level = 1; level <= upTo; level++)
+            character.Add(rules.Layer($"{className} {level}"));
+
+        return character;
+    }
+
+    /// <summary>The choice of this name that the character's layers ask.</summary>
+    public static Choice ChoiceNamed(this Character character, string name) =>
+        character.Choices.Single(choice => choice.Name == name);
+
+    public static IEnumerable<string> FeatureNames(this Character character) =>
+        character.Sheet.Features.Select(feature => feature.Name);
+
+    /// <summary>A value that a class gives only from some level on counts as 0 before it.</summary>
+    public static double ValueOrZero(this Sheet sheet, string value) => sheet.Defines(value) ? sheet[value] : 0;
+}

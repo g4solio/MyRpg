@@ -12,7 +12,7 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 3: unknown key 'ad'; expected one of: add, at_least, if.");
+            .WithMessage("rules, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.");
     }
 
     [Test]
@@ -25,7 +25,7 @@ public class RuleFileTests
             """);
 
         parsing.Should().Throw<RuleFileException>()
-            .WithMessage("rules, line 3: expected exactly one of: add, at_least.");
+            .WithMessage("rules, line 3: expected exactly one of: add, at_least, at_most.");
     }
 
     [Test]

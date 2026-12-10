@@ -127,6 +127,67 @@ public class ChoiceTests
     }
 
     [Test]
+    public void ChangedCopyOfAChoiceDoesNotBendTheRules()
+    {
+        var stealth = _rules.Layer("Stealth Training");
+
+        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills") with { Pick = 1 }, stealth))
+            .Should().Throw<ArgumentException>().WithMessage("Rogue asks for 2 Skills, not 1.");
+
+        _rogue.Invoking(rogue => rogue.Choose(
+                Choice("Skills") with { From = ["Training"] }, stealth, _rules.Layer("History Training")))
+            .Should().Throw<ArgumentException>().WithMessage("Rogue does not offer 'History Training' for Skills.");
+    }
+
+    [Test]
+    public void AnswerDoesNotFollowTheCallersArray()
+    {
+        var picks = new[] { _rules.Layer("Stealth Training"), _rules.Layer("Arcana Training") };
+        _rogue.Choose(Choice("Skills"), picks);
+
+        picks[0] = _rules.Layer("History Training");
+
+        _rogue.Sheet["Stealth"].Should().Be(2, "the answer was Stealth when it was given");
+        _rogue.Sheet["History"].Should().Be(0);
+    }
+
+    [Test]
+    public void PickThatLeadsBackToItsAskerIsRejected()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            ---
+            name: Mirror
+            groups: Glass
+            choose:
+              Reflection:
+                pick: 1
+                from: Glass
+            ---
+            name: Window
+            groups: Glass
+            choose:
+              Reflection:
+                pick: 1
+                from: Glass
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Mirror"));
+
+        character.Invoking(c => c.Choose(c.OpenChoices.Single(), rules.Layer("Mirror")))
+            .Should().Throw<ArgumentException>()
+            .WithMessage("Mirror cannot pick 'Mirror' for Reflection: it leads back to Mirror.");
+
+        character.Choose(character.OpenChoices.Single(), rules.Layer("Window"));
+
+        character.Invoking(c => c.Choose(c.OpenChoices.Single(), rules.Layer("Mirror")))
+            .Should().Throw<ArgumentException>()
+            .WithMessage("Window cannot pick 'Mirror' for Reflection: it leads back to Window.");
+
+        character.OpenChoices.Single().Source.Should().Be("Window", "the character still works after the refusals");
+    }
+
+    [Test]
     public void PickedLayerCanAskItsOwnChoice()
     {
         var rules = Rulebook.Parse("""

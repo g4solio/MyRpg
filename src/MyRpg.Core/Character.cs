@@ -48,29 +48,38 @@ public class Character
     /// </summary>
     public void Choose(Choice choice, params Layer[] picks)
     {
-        if (!Choices.Any(asked => KeyOf(asked) == KeyOf(choice)))
-            throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
+        // The question that counts is the one the character's layers ask, not the copy the caller holds.
+        var asked = Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
+            ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
 
-        if (picks.Length != choice.Pick)
-            throw new ArgumentException($"{choice.Source} asks for {choice.Pick} {choice.Name}, not {picks.Length}.");
+        if (picks.Length != asked.Pick)
+            throw new ArgumentException($"{asked.Source} asks for {asked.Pick} {asked.Name}, not {picks.Length}.");
 
-        var notOffered = picks.FirstOrDefault(pick => !choice.Allows(pick));
+        var notOffered = picks.FirstOrDefault(pick => !asked.Allows(pick));
         if (notOffered != null)
-            throw new ArgumentException($"{choice.Source} does not offer '{notOffered.Name}' for {choice.Name}.");
+            throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
 
         if (picks.DistinctBy(pick => pick.Name).Count() != picks.Length)
-            throw new ArgumentException($"{choice.Source} asks for {choice.Pick} different {choice.Name}.");
+            throw new ArgumentException($"{asked.Source} asks for {asked.Pick} different {asked.Name}.");
 
-        _picks[KeyOf(choice)] = picks;
+        var loop = picks.FirstOrDefault(pick => LeadsTo(pick, asked.Source));
+        if (loop != null)
+            throw new ArgumentException(
+                $"{asked.Source} cannot pick '{loop.Name}' for {asked.Name}: it leads back to {asked.Source}.");
+
+        _picks[KeyOf(asked)] = picks.ToList();
         _sheet = null;
     }
 
     private IEnumerable<Layer> Stack() =>
         new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks);
 
-    // ponytail: a picked layer that offers itself again would loop forever; no rule does that, so nothing guards it.
+    // This ends because Choose keeps no answer that leads back to the layer that asked.
     private IEnumerable<Layer> WithPicks(Layer layer) =>
         [layer, .. layer.Choices.SelectMany(Picks).SelectMany(WithPicks)];
+
+    private bool LeadsTo(Layer layer, string name) =>
+        layer.Name == name || layer.Choices.SelectMany(Picks).Any(pick => LeadsTo(pick, name));
 
     private IEnumerable<Layer> Picks(Choice choice) => _picks.GetValueOrDefault(KeyOf(choice), []);
 

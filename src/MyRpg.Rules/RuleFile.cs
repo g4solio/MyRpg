@@ -11,21 +11,7 @@ namespace MyRpg.Rules;
 /// sheet:
 ///   Constitution: { add: 2 }
 /// </code>
-/// A bare formula is short for "add", so <c>AC: 10 + DexterityMod</c> works too.
-/// Besides "add" there is "at_least": the value is never lower than this.
-/// Any line can carry an "if": <c>Dexterity: { add: 2, if: Level >= 2 }</c>.
-/// Next to "sheet", "features" lists what the layer lets the character do, as <c>Name: description</c>.
-/// "choose" lists what the player has to pick, out of other layers:
-/// <code>
-/// choose:
-///   Skills:
-///     pick: 2
-///     from: [Acrobatics Proficiency, Stealth Proficiency, History Proficiency]
-/// </code>
-/// A name in "from" is a layer or a whole group of layers; a layer joins a group with <c>group: Skill Proficiency</c>.
-/// A class has "levels" instead, and every level becomes a layer of its own, like "Monk 2",
-/// with its own "sheet", "features" and "choose". Each level adds 1 to Level and to the class level, like MonkLevel.
-/// Several layers can share one file when separated by "---".
+/// Everything a rule file can say is described in docs/rule-files.md.
 /// </summary>
 internal class RuleFile
 {
@@ -60,14 +46,15 @@ internal class RuleFile
     private IEnumerable<Layer> Layers(YamlNode document)
     {
         var layer = Mapping(document,
-            Keywords.Name, Keywords.Group, Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.Levels);
+            Keywords.Name, Keywords.Groups, Keywords.Sheet, Keywords.Features, Keywords.Choose, Keywords.Levels);
         var name = Text(Required(layer, Keywords.Name));
 
         if (!layer.Children.TryGetValue(Keywords.Levels, out var levels))
             return [ReadLayer(name, layer)];
 
         if (layer.Children.Count > 2)
-            throw Problem(layer, "a class has only 'name' and 'levels'; everything else goes inside a level.");
+            throw Problem(layer,
+                $"a class has only '{Keywords.Name}' and '{Keywords.Levels}'; everything else goes inside a level.");
 
         return Levels(name, levels);
     }
@@ -76,7 +63,7 @@ internal class RuleFile
     {
         var levels = Mapping(node).Children.ToDictionary(level => Count(level.Key, "a level"), level => level.Value);
         var topLevel = levels.Keys.DefaultIfEmpty().Max();
-        var classLevel = className.Replace(" ", "") + "Level";
+        var classLevel = className.Replace(" ", "") + Keywords.Level;
 
         // A level the file skips still counts as a level.
         for (var level = 1; level <= topLevel; level++)
@@ -84,7 +71,7 @@ internal class RuleFile
             yield return ReadLayer(
                 $"{className} {level}",
                 LevelContent(levels.GetValueOrDefault(level)),
-                new ConstantRule("Level", 1),
+                new ConstantRule(Keywords.Level, 1),
                 new ConstantRule(classLevel, 1));
         }
     }
@@ -102,7 +89,7 @@ internal class RuleFile
         {
             Features = content.Children.TryGetValue(Keywords.Features, out var features) ? Features(features, name) : [],
             Choices = content.Children.TryGetValue(Keywords.Choose, out var choices) ? Choices(choices, name) : [],
-            Group = content.Children.TryGetValue(Keywords.Group, out var group) ? Text(group) : null,
+            Groups = content.Children.TryGetValue(Keywords.Groups, out var groups) ? Names(groups) : [],
         };
     }
 
@@ -117,7 +104,7 @@ internal class RuleFile
     private Choice Choice(string name, YamlNode node, string source)
     {
         var choice = Mapping(node, Keywords.Pick, Keywords.From);
-        var pick = Count(Required(choice, Keywords.Pick), "'pick'");
+        var pick = Count(Required(choice, Keywords.Pick), $"'{Keywords.Pick}'");
 
         return new Choice(name, pick, Names(Required(choice, Keywords.From)), source);
     }

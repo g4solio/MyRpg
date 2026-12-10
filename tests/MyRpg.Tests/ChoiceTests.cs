@@ -25,17 +25,17 @@ public class ChoiceTests
                 from: Training
             ---
             name: Stealth Training
-            group: Training
+            groups: Training
             sheet:
               Stealth: { add: 2 }
             ---
             name: Arcana Training
-            group: Training
+            groups: Training
             sheet:
               Arcana: { add: 2 }
             ---
             name: History Training
-            group: Training
+            groups: Training
             sheet:
               History: { add: 2 }
             """);
@@ -65,6 +65,36 @@ public class ChoiceTests
 
         _rules.Options(Choice("Skills")).Select(layer => layer.Name)
             .Should().Equal("Stealth Training", "Arcana Training");
+    }
+
+    [Test]
+    public void LayerCanBeInManyGroups()
+    {
+        var rules = Rulebook.Parse("""
+            name: Wizard
+            choose:
+              Spell:
+                pick: 1
+                from: Wizard Spell
+            ---
+            name: Sorcerer
+            choose:
+              Spell:
+                pick: 1
+                from: Sorcerer Spell
+            ---
+            name: Fire Bolt
+            groups: [Wizard Spell, Sorcerer Spell]
+            ---
+            name: Mending
+            groups: Wizard Spell
+            """);
+
+        Offered("Wizard").Should().Equal("Fire Bolt", "Mending");
+        Offered("Sorcerer").Should().Equal("Fire Bolt");
+
+        IEnumerable<string> Offered(string layer) =>
+            rules.Options(rules.Layer(layer).Choices.Single()).Select(option => option.Name);
     }
 
     [Test]

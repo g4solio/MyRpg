@@ -41,44 +41,11 @@ sheet:
   Athletics: { add: 1, if: Level >= 5 }
 ```
 
-A class is written level by level, and every level becomes a layer of its own, like "Monk 2".
-Each level counts for `Level` and for the level of its class, here `MonkLevel`.
-`features` lists what the character can now do, in words:
-
-```yaml
-name: Monk
-levels:
-  2:
-    sheet:
-      KiPoints: MonkLevel
-    features:
-      Flurry of Blows: After the Attack action, spend 1 ki point to make two unarmed strikes.
-```
-
-A layer can ask the player to pick other layers, with `choose`:
-
-```yaml
-name: Monk
-levels:
-  1:
-    choose:
-      Skills:
-        pick: 2
-        from: [Acrobatics Proficiency, History Proficiency, Stealth Proficiency]
-```
-
-A name in `from` is a layer, or a whole group of layers. A layer says which group it is in,
-so `from: Skill Proficiency` offers every skill without listing them:
-
-```yaml
-name: Acrobatics Proficiency
-group: Skill Proficiency
-sheet:
-  AcrobaticsProficiency: { at_least: 1 }
-```
-
 The sheet is worked out again from the layers every time something changes,
 and every number can tell where it comes from.
+
+A layer can also list features in words, ask the player to pick other layers, and a class is written level by level.
+[Rule files](docs/rule-files.md) describes the idea and everything a rule file can say.
 
 The rules written so far are in [rules](rules): the D&D 5e base values, the skills and the Monk.
 

@@ -51,7 +51,7 @@ public class Rulebook
     // A choice can offer layers of another file, so this waits until every file is read.
     private void CheckChoices()
     {
-        var known = _layers.Values.SelectMany(layer => new[] { layer.Name, layer.Group }).ToHashSet();
+        var known = _layers.Values.SelectMany(layer => layer.Groups.Prepend(layer.Name)).ToHashSet();
 
         foreach (var choice in _layers.Values.SelectMany(layer => layer.Choices))
         foreach (var name in choice.From.Where(name => !known.Contains(name)))

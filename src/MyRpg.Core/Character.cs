@@ -43,6 +43,20 @@ public class Character
     }
 
     /// <summary>
+    /// Takes off a layer the character got with <see cref="Add"/>: an armor put down, an effect that ended.
+    /// The answers to its choices are kept, and count again if the layer comes back.
+    /// </summary>
+    public void Remove(Layer layer)
+    {
+        var last = _layers.FindLastIndex(added => added.Name == layer.Name);
+        if (last < 0)
+            throw new ArgumentException($"The character has no '{layer.Name}' to take off.");
+
+        _layers.RemoveAt(last);
+        _sheet = null;
+    }
+
+    /// <summary>
     /// Answers a choice. The picked layers join the character right after the layer that asked.
     /// Choosing again replaces the earlier answer.
     /// </summary>

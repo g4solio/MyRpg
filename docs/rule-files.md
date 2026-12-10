@@ -6,7 +6,7 @@ The rules of a game are plain YAML files. This page describes the idea behind th
 
 A character keeps only what the player decided: the numbers they typed in, the layers they took
 and the choices they made. A **layer** is anything a character can have: a race, a class level, a feat, an item.
-Each layer says what it does to the sheet.
+Each layer says what it does to the sheet. A layer can be taken off again: an armor is a layer only while it is worn.
 
 The **sheet** is never stored. Every time something changes it is worked out again from the layers:
 
@@ -99,9 +99,14 @@ first everything that adds, then `at_least`, then `at_most`. A line has exactly 
   Strength   15 --add 2--> 17 --at_least 21--> 21 --at_most 20--> 20
 ```
 
-When something replaces a formula rather than adding to it, give the formula a value of its own.
-The base rules say `ArmorBase: 10 + DexterityMod` and `AC: ArmorBase`;
-the Monk raises `ArmorBase` with `at_least`, and a shield adds to `AC`.
+A formula with a comma, like `min(DexterityMod, 2)`, cannot go inside `{ }`, where a comma starts the next key.
+Write the line in its long form:
+
+```yaml
+sheet:
+  ArmorBase:
+    at_least: 12 + min(DexterityMod, 2)
+```
 
 ## Conditions
 
@@ -115,6 +120,42 @@ sheet:
 ```
 
 A condition can compare with `== != < <= > >=` and join with `and`, `or`, `not`.
+
+## Replacing a formula
+
+Some things do not add to a number: they are another way to work it out. An armor replaces `10 + Dexterity`.
+There is no operation for that. Give the number a value of its own, and let every way to work it out
+raise that value with `at_least`. A way that does not always apply says when, with an `if`.
+The best one that applies wins.
+
+```yaml
+name: Base
+sheet:
+  WearingArmor: 0
+  ArmorBase: { at_least: 10 + DexterityMod, if: WearingArmor == 0 }
+  AC: ArmorBase
+---
+name: Chain Mail
+sheet:
+  WearingArmor: { at_least: 1 }
+  ArmorBase: { at_least: 16 }
+---
+name: Shield
+sheet:
+  AC: { add: 2 }
+```
+
+```
+                         ArmorBase
+  Base         at_least  10 + Dexterity             while no armor is worn
+  Monk 1       at_least  10 + Dexterity + Wisdom    while no armor is worn and no shield is held
+  Chain Mail   at_least  16
+                         ---------------------
+                         the best that applies  ==>  AC, and a shield adds 2 on top
+```
+
+So ring mail is 14 even for a character who would have 15 without it,
+and two armors worn by mistake count as the better one: they do not add up.
 
 ## Features
 
@@ -285,6 +326,9 @@ monk.Add(rules.Layer("Monk 1"));
 
 var skills = monk.OpenChoices.Single();
 monk.Choose(skills, rules.Layer("Acrobatics Proficiency"), rules.Layer("Stealth Proficiency"));
+
+monk.Add(rules.Layer("Leather Armor"));     // an item is a layer too
+monk.Remove(rules.Layer("Leather Armor"));  // and can be taken off again
 
 monk.Sheet["Acrobatics"];          // 5
 monk.Sheet.Explain("Acrobatics");  // the steps that made it

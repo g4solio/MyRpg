@@ -5,6 +5,7 @@ sheet:
   Constitution: { add: 2 }
   Speed: { add: 25 }
   Darkvision: { at_least: 60 }
+  SlowedByHeavyArmor: { at_most: 0 }
 choose:
   Subrace:
     pick: 1

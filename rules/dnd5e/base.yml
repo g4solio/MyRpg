@@ -12,9 +12,11 @@ sheet:
   Wisdom: 0
   Charisma: 0
 
-  # Entered by the player for now, until armor and shields exist as items.
+  # An armor and a shield raise these to 1 while they are worn.
   WearingArmor: 0
   WieldingShield: 0
+  # Heavy armor slows who is not strong enough for it: 1 yes, 0 no.
+  SlowedByHeavyArmor: 1
 
   StrengthMod: floor((Strength - 10) / 2)
   DexterityMod: floor((Dexterity - 10) / 2)
@@ -34,8 +36,9 @@ sheet:
   Speed: 0
   Darkvision: 0
 
-  # What replaces the base formula raises ArmorBase; what stacks on top adds to AC.
-  ArmorBase: 10 + DexterityMod
+  # Every way to work out the armor class raises ArmorBase, and the best one that applies wins.
+  # This is the way without armor; an armor gives its own. What stacks on top, like a shield, adds to AC.
+  ArmorBase: { at_least: 10 + DexterityMod, if: WearingArmor == 0 }
   AC: ArmorBase
 
   # Saving throws. Proficiency: 0 none, 1 proficient.

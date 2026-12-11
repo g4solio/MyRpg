@@ -16,7 +16,13 @@ public class SheetReader
 
     public IReadOnlyCollection<string> Reads => _reads;
 
-    internal IEnumerable<string> UndefinedReads => _reads.Where(value => !_sheet.Defines(value));
+    /// <summary>
+    /// A problem for each value read that nothing defines, naming the layer and what of it read the value,
+    /// a rule, a check or a choice: "Base (Pace: add 2 + Grti) reads 'Grti', which nothing defines."
+    /// </summary>
+    internal IEnumerable<string> UndefinedReads(string source, object what) =>
+        _reads.Where(value => !_sheet.Defines(value))
+            .Select(value => $"{source} ({what}) reads '{value}', which nothing defines.");
 
     /// <summary>A value nothing has defined yet reads as zero.</summary>
     public double this[string value]

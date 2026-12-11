@@ -32,8 +32,7 @@ public static class SheetEngine
                 foreach (var change in rule.Apply(reader))
                     sheet.Add(change.Value, new Contribution(layer.Source, change.Operation, change.Amount, reader.Reads));
 
-                foreach (var value in reader.UndefinedReads)
-                    undefinedReads.Add($"{layer.Source} ({rule}) reads '{value}', which nothing defines.");
+                undefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
             }
 
             stillChanging = sheet.DifferencesWith(previous).ToList();
@@ -67,8 +66,7 @@ public static class SheetEngine
             if (!check.Holds(reader))
                 failed.Add(check);
 
-            foreach (var value in reader.UndefinedReads)
-                undefinedReads.Add($"{check.Source} ({check.Name}) reads '{value}', which nothing defines.");
+            undefinedReads.AddRange(reader.UndefinedReads(check.Source, check.Name));
         }
 
         return failed;

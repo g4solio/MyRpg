@@ -40,9 +40,7 @@ public class Character
         var reader = new SheetReader(Sheet);
         var count = choice.Pick(reader);
 
-        var undefinedReads = reader.UndefinedReads
-            .Select(value => $"{choice.Source} ({choice.Name}) reads '{value}', which nothing defines.")
-            .ToList();
+        var undefinedReads = reader.UndefinedReads(choice.Source, choice.Name).ToList();
         if (undefinedReads.Count > 0)
             throw new UndefinedValueException(undefinedReads);
 

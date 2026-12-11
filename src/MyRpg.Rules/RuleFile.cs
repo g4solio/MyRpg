@@ -1,3 +1,4 @@
+using System.Globalization;
 using MyRpg.Core;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
@@ -121,9 +122,19 @@ internal class RuleFile
     private Choice Choice(string name, YamlNode node, string source)
     {
         var choice = Mapping(node, Keywords.Pick, Keywords.From);
-        var pick = Count(Required(choice, Keywords.Pick), $"'{Keywords.Pick}'");
+        var pick = Pick(Required(choice, Keywords.Pick));
 
         return new Choice(name, pick, Names(Required(choice, Keywords.From)), source);
+    }
+
+    // A plain number is checked as the rules are read; a formula once it has a sheet to read.
+    private Func<SheetReader, double> Pick(YamlNode node)
+    {
+        if (!double.TryParse(Text(node), CultureInfo.InvariantCulture, out _))
+            return Formula(node).Number;
+
+        var count = Count(node, $"'{Keywords.Pick}'");
+        return _ => count;
     }
 
     private IReadOnlyList<string> Names(YamlNode node) =>

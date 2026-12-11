@@ -158,6 +158,220 @@ public class ChoiceTests
     }
 
     [Test]
+    public void LayerThatDoesNotStackIsPickedForOneChoiceOnly()
+    {
+        var stealth = _rules.Layer("Stealth Training");
+        var arcana = _rules.Layer("Arcana Training");
+        _rogue.Choose(Choice("Hobby"), stealth);
+
+        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills"), stealth, arcana))
+            .Should().Throw<ArgumentException>()
+            .WithMessage("'Stealth Training' is already picked for Hobby of Rogue.");
+
+        _rogue.Choose(Choice("Hobby"), stealth);
+        _rogue.Sheet["Stealth"].Should().Be(2, "the same choice can be answered again");
+
+        _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
+        _rogue.Choose(Choice("Skills"), stealth, arcana);
+        _rogue.OpenChoices.Should().BeEmpty("the new answer of Hobby let go of Stealth Training");
+    }
+
+    [Test]
+    public void LayerThatStacksCanBePickedForManyChoices()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Strength: 10
+            ---
+            name: Veteran
+            choose:
+              Training:
+                pick: 1
+                from: Strength +1
+            ---
+            name: Hero
+            choose:
+              Gift:
+                pick: 1
+                from: Strength +1
+            ---
+            name: Strength +1
+            stacks: true
+            sheet:
+              Strength: { add: 1 }
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Veteran"));
+        character.Add(rules.Layer("Hero"));
+        var strength = rules.Layer("Strength +1");
+
+        character.Choose(character.ChoiceNamed("Training"), strength);
+        character.Choose(character.ChoiceNamed("Gift"), strength);
+
+        character.Sheet["Strength"].Should().Be(12, "10 + 1 + 1");
+    }
+
+    [Test]
+    public void LayerAddedByThePlayerIsNoPick()
+    {
+        var stealth = _rules.Layer("Stealth Training");
+        _rogue.Add(stealth);
+
+        _rogue.Choose(Choice("Hobby"), stealth);
+
+        _rogue.Sheet["Stealth"].Should().Be(4, "only picks go to one choice: a layer the player adds is free");
+    }
+
+    [Test]
+    public void AnswerThatComesBackHoldingALayerPickedElsewhereIsOpen()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              History: 0
+            ---
+            name: Rogue
+            choose:
+              Hobby:
+                pick: 1
+                from: Training
+            ---
+            name: Scholar
+            choose:
+              Study:
+                pick: 1
+                from: Training
+            ---
+            name: History Training
+            groups: Training
+            sheet:
+              History: { add: 2 }
+            ---
+            name: Arcana Training
+            groups: Training
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Rogue"));
+        character.Add(rules.Layer("Scholar"));
+        var history = rules.Layer("History Training");
+
+        character.Choose(character.ChoiceNamed("Hobby"), history);
+        character.Remove(rules.Layer("Rogue"));
+        character.Choose(character.ChoiceNamed("Study"), history);
+        character.Add(rules.Layer("Rogue"));
+
+        character.OpenChoices.Select(choice => choice.Name).Should().Equal(
+            ["Study", "Hobby"], "both hold History Training, and the player says which one changes");
+        character.Sheet["History"].Should().Be(4, "the picks stay until the player answers again");
+
+        character.Choose(character.ChoiceNamed("Hobby"), rules.Layer("Arcana Training"));
+        character.OpenChoices.Should().BeEmpty();
+    }
+
+    [Test]
+    public void PickCanFollowTheSheet()
+    {
+        var rules = Prayers("PriestLevel + Wisdom");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Set("Wisdom", 1);
+        priest.Add(rules.Layer("Priest 1"));
+        var prayers = priest.OpenChoices.Single();
+
+        priest.PicksAsked(prayers).Should().Be(2, "1 Priest level + 1 Wisdom");
+        priest.Choose(prayers, rules.Layer("Bless"), rules.Layer("Light"));
+        priest.OpenChoices.Should().BeEmpty();
+
+        priest.Add(rules.Layer("Priest 2"));
+
+        priest.OpenChoices.Select(choice => choice.Name).Should().Equal(["Prayers"], "it asks for one more now");
+        priest.PicksAsked(prayers).Should().Be(3);
+        priest.Sheet["Blessings"].Should().Be(1, "the earlier picks stay until the player answers again");
+
+        priest.Choose(prayers, rules.Layer("Bless"), rules.Layer("Light"), rules.Layer("Guidance"));
+        priest.OpenChoices.Should().BeEmpty();
+    }
+
+    [Test]
+    public void AnswerWithMorePicksThanAskedStaysUntilTheChoiceIsAnsweredAgain()
+    {
+        var rules = Prayers("PriestLevel + Wisdom");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Set("Wisdom", 1);
+        priest.Add(rules.Layer("Priest 1"));
+        priest.Choose(priest.OpenChoices.Single(), rules.Layer("Bless"), rules.Layer("Light"));
+
+        priest.Set("Wisdom", 0);
+
+        priest.OpenChoices.Should().ContainSingle("it asks for 1 now, and 2 are picked");
+        priest.Sheet["Blessings"].Should().Be(1, "nothing the player picked is lost");
+
+        priest.Set("Wisdom", 1);
+        priest.OpenChoices.Should().BeEmpty("the answer fits again");
+    }
+
+    [Test]
+    public void ChoiceThatAsksForNoneIsNotOpen()
+    {
+        var rules = Prayers("PriestLevel - 1");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Add(rules.Layer("Priest 1"));
+
+        priest.OpenChoices.Should().BeEmpty("level 1 asks for no prayer");
+        priest.Choose(priest.ChoiceNamed("Prayers"));
+
+        priest.Add(rules.Layer("Priest 2"));
+        priest.PicksAsked(priest.OpenChoices.Single()).Should().Be(1);
+    }
+
+    [TestCase("PriestLevel / 2",
+        "Priest 1 asks for 0.5 Prayers: the number of picks must be a whole number, starting from 0.")]
+    [TestCase("PriestLevel - 2",
+        "Priest 1 asks for -1 Prayers: the number of picks must be a whole number, starting from 0.")]
+    public void PickMustBeAWholeNumberFromZero(string pick, string problem)
+    {
+        var rules = Prayers(pick);
+        var priest = new Character(rules.Layer("Base"));
+        priest.Add(rules.Layer("Priest 1"));
+
+        priest.Invoking(p => p.OpenChoices.ToList())
+            .Should().Throw<InvalidOperationException>().WithMessage(problem);
+    }
+
+    [Test]
+    public void PickReadingAValueNothingDefinesIsAnError()
+    {
+        var rules = Prayers("Wisdm");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Add(rules.Layer("Priest 1"));
+
+        priest.Invoking(p => p.OpenChoices.ToList())
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Priest 1 (Prayers) reads 'Wisdm', which nothing defines.");
+
+        priest.Invoking(p => p.Choose(p.ChoiceNamed("Prayers"), rules.Layer("Bless")))
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Priest 1 (Prayers) reads 'Wisdm', which nothing defines.");
+    }
+
+    [Test]
+    public void PickThatRaisesItsOwnCountOpensTheChoiceAgain()
+    {
+        var rules = Prayers("1 + Blessings");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Add(rules.Layer("Priest 1"));
+        var prayers = priest.OpenChoices.Single();
+
+        priest.Choose(prayers, rules.Layer("Bless"));
+
+        priest.PicksAsked(prayers).Should().Be(2, "Bless adds to what the count reads");
+        priest.OpenChoices.Should().ContainSingle();
+
+        priest.Choose(prayers, rules.Layer("Bless"), rules.Layer("Light"));
+        priest.OpenChoices.Should().BeEmpty();
+    }
+
+    [Test]
     public void ChoosingAgainReplacesTheAnswer()
     {
         _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
@@ -192,7 +406,7 @@ public class ChoiceTests
     {
         var stealth = _rules.Layer("Stealth Training");
 
-        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills") with { Pick = 1 }, stealth))
+        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills") with { Pick = _ => 1 }, stealth))
             .Should().Throw<ArgumentException>().WithMessage("Rogue asks for 2 Skills, not 1.");
 
         _rogue.Invoking(rogue => rogue.Choose(
@@ -361,4 +575,33 @@ public class ChoiceTests
     }
 
     private Choice Choice(string name) => _rogue.Choices.Single(choice => choice.Name == name);
+
+    // A priest says as many prayers as the formula given for "pick". Bless counts the blessings.
+    private static Rulebook Prayers(string pick) => Rulebook.Parse($$"""
+        name: Base
+        sheet:
+          Level: 0
+          Wisdom: 0
+          Blessings: 0
+        ---
+        name: Priest
+        levels:
+          1:
+            choose:
+              Prayers:
+                pick: {{pick}}
+                from: Prayer
+          2:
+        ---
+        name: Bless
+        groups: Prayer
+        sheet:
+          Blessings: { add: 1 }
+        ---
+        name: Light
+        groups: Prayer
+        ---
+        name: Guidance
+        groups: Prayer
+        """);
 }

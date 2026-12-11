@@ -2,13 +2,13 @@
 
 A fork of [MyDnD](https://github.com/enrico9034/MyDnD) that is no longer tied to one game.
 
-## Did you ever thought "that so much time wasted arraging my character sheet ?"
-Whatever it was DnD or another RP game that shouldn't be the case.
-We think that you should spend time opn things that matter and not checking if any rule event the most obscure are followed.
+## Did you ever think "that's so much time wasted arranging my character sheet"?
+Whether it is DnD or another RP game, that shouldn't be the case.
+We think that you should spend time on things that matter, and not on checking that every rule, even the most obscure, is followed.
 
 ## The Goal
-That's why we are developing MyRpg, this tool does all the heavy lifting duiring your character sheet creation/update.
-Once all the rule of your preferred RPG are loaded into the system ( it will be very easy, they are plain YAML files ),
+That's why we are developing MyRpg: this tool does all the heavy lifting during the creation and update of your character sheet.
+Once all the rules of your preferred RPG are loaded into the system (it will be very easy: they are plain YAML files),
 they will be respected and activated only when necessary.
 
 ## How rules look
@@ -38,22 +38,59 @@ and any line can have an `if`:
 name: Belt of Giant Strength
 sheet:
   Strength: { at_least: 21 }
-  Athletics: { add: 1, if: Level >= 5 }
+---
+name: Chain Mail
+sheet:
+  Speed: { add: -10, if: Strength < 13 }
 ```
 
 The sheet is worked out again from the layers every time something changes,
 and every number can tell where it comes from.
+A layer can also list features in words, ask the player to pick other layers,
+and say with checks what the rules ask of the character. A class is written level by level.
 
-A layer can also list features in words, say what it asks of the character with checks,
-ask the player to pick other layers, and a class is written level by level.
 [Rule files](docs/rule-files.md) describes the idea and everything a rule file can say.
 
-The rules written so far are in [rules](rules): the D&D 5e base values, the skills and the Monk.
+## What is here
+
+| Folder | What it holds |
+|---|---|
+| [src/MyRpg.Core](src/MyRpg.Core) | The engine: characters, layers, and the sheet worked out from them. No dependencies. |
+| [src/MyRpg.Rules](src/MyRpg.Rules) | Reads rule files into layers, with YamlDotNet and NCalc. |
+| [rules/dnd5e](rules/dnd5e) | The one rulebook written so far: parts of D&D 5e from the SRD. Its [README](rules/dnd5e/README.md) says what it holds and what it does not model yet. |
+| [tests/MyRpg.Tests](tests/MyRpg.Tests) | The tests of the engine, and of the D&D rules as they ship. |
+
+There is no application yet: the engine is used from C# and from the tests.
+
+## Use it from C#
+
+Reference `src/MyRpg.Rules`, which brings the engine with it.
+Run from the repository folder, this works out the armor class of a first-level Monk:
+
+```csharp
+using MyRpg.Core;
+using MyRpg.Rules;
+
+var rules = Rulebook.Load("rules/dnd5e");
+
+var monk = new Character(rules.Layer("Base"));
+monk.Set("Dexterity", 16);
+monk.Set("Wisdom", 14);
+monk.Choose(monk.OpenChoices.Single(), rules.Layer("Monk as first class"));
+monk.Add(rules.Layer("Monk 1"));
+
+var ac = monk.Sheet["AC"];                    // 15
+var steps = monk.Sheet.Explain("ArmorBase");  // Base: at least 13, Monk 1: at least 15
+```
 
 ## Build and test
+With the .NET 10 SDK:
 
 ```
 dotnet test
 ```
 
-# WIKI IS UNDER CONSTRUCTION
+## Documentation
+- [Rule files](docs/rule-files.md): the ideas, and every word a rule file can use.
+- [D&D 5e rules](rules/dnd5e/README.md): what the one rulebook holds.
+- The wiki is not published yet. Its first pages are drafted in [wiki](wiki), and the [wiki plan](docs/wiki-plan.md) says what comes next.

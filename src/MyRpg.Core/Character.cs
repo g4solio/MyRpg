@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MyRpg.Core;
 
 /// <summary>
@@ -25,8 +27,33 @@ public class Character
     /// <summary>Every choice the layers ask for, made or not.</summary>
     public IEnumerable<Choice> Choices => Stack().SelectMany(layer => layer.Choices);
 
-    /// <summary>The choices the player has not made yet.</summary>
-    public IEnumerable<Choice> OpenChoices => Choices.Where(choice => !_picks.ContainsKey(KeyOf(choice)));
+    /// <summary>
+    /// The choices the player has to answer: those not made yet, and those whose answer no longer fits,
+    /// because the choice asks for another number of picks now, or another choice holds one of its layers too.
+    /// The picks of an answer that no longer fits stay on the sheet until the player answers again.
+    /// </summary>
+    public IEnumerable<Choice> OpenChoices => Choices.Where(choice => !Fits(choice));
+
+    /// <summary>How many layers the choice asks for now. It can follow the sheet, like one more for each level.</summary>
+    public int PicksAsked(Choice choice)
+    {
+        var reader = new SheetReader(Sheet);
+        var count = choice.Pick(reader);
+
+        var undefinedReads = reader.UndefinedReads
+            .Select(value => $"{choice.Source} ({choice.Name}) reads '{value}', which nothing defines.")
+            .ToList();
+        if (undefinedReads.Count > 0)
+            throw new UndefinedValueException(undefinedReads);
+
+        // Rounding and a lowest count are rules of a game, so the rule file says them, with floor or max.
+        if (!double.IsInteger(count) || count < 0)
+            throw new InvalidOperationException(
+                $"{choice.Source} asks for {count.ToString(CultureInfo.InvariantCulture)} {choice.Name}: " +
+                "the number of picks must be a whole number, starting from 0.");
+
+        return (int)count;
+    }
 
     /// <summary>A number the player types in, like an ability score.</summary>
     public void Set(string value, double amount)
@@ -66,19 +93,31 @@ public class Character
         var asked = Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
             ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
 
-        if (picks.Length != asked.Pick)
-            throw new ArgumentException($"{asked.Source} asks for {asked.Pick} {asked.Name}, not {picks.Length}.");
+        // ponytail: the answer is judged on the character as it is, with the earlier answer in place:
+        // a pick that changes the count of its own choice opens the choice again, and the choices of the layers
+        // the answer replaces still hold their picks. Judge it with the new answer in place if a rule needs that.
+        var count = PicksAsked(asked);
+        if (picks.Length != count)
+            throw new ArgumentException($"{asked.Source} asks for {count} {asked.Name}, not {picks.Length}.");
 
         var notOffered = picks.FirstOrDefault(pick => !asked.Allows(pick));
         if (notOffered != null)
             throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
 
-        // A layer that stacks can be picked as many times as the choice has picks; any other only once.
+        // A layer that stacks can be picked as many times as the choice has picks; any other only once,
+        // and for only one of the choices the character's layers ask.
         var moreThanOnce = picks.Where(pick => !pick.Stacks).GroupBy(pick => pick.Name)
             .FirstOrDefault(same => same.Count() > 1);
         if (moreThanOnce != null)
             throw new ArgumentException(
                 $"'{moreThanOnce.Key}' can be picked only once for {asked.Name} of {asked.Source}.");
+
+        foreach (var pick in picks.Where(pick => !pick.Stacks))
+        {
+            var holder = OtherChoiceHolding(pick, asked);
+            if (holder != null)
+                throw new ArgumentException($"'{pick.Name}' is already picked for {holder.Name} of {holder.Source}.");
+        }
 
         var loop = picks.FirstOrDefault(pick => LeadsTo(pick, asked.Source));
         if (loop != null)
@@ -110,6 +149,20 @@ public class Character
         layer.Name == name || layer.Choices.SelectMany(Picks).Any(pick => LeadsTo(pick, name));
 
     private IEnumerable<Layer> Picks(Choice choice) => _picks.GetValueOrDefault(KeyOf(choice), []);
+
+    // Choose stops a layer that does not stack from going to two choices, but answers are kept for a layer
+    // taken off: one can come back holding a layer that was picked for another choice in the meantime.
+    private bool Fits(Choice choice)
+    {
+        var picks = Picks(choice).ToList();
+        return picks.Count == PicksAsked(choice)
+            && picks.All(pick => pick.Stacks || OtherChoiceHolding(pick, choice) == null);
+    }
+
+    // Another of the choices the character's layers ask that already holds the layer.
+    private Choice? OtherChoiceHolding(Layer layer, Choice choice) =>
+        Choices.FirstOrDefault(other =>
+            KeyOf(other) != KeyOf(choice) && Picks(other).Any(held => held.Name == layer.Name));
 
     private static (string Source, string Name) KeyOf(Choice choice) => (choice.Source, choice.Name);
 

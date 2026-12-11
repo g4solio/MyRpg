@@ -143,6 +143,22 @@ public class FighterTests
     }
 
     [Test]
+    public void ChampionCannotTakeTheSameFightingStyleTwice()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var champion = Champion(10);
+        champion.Choose(champion.ChoiceNamed("Fighting Style"), rules.Layer("Defense Fighting Style"));
+
+        champion.Invoking(c => c.Choose(
+                c.ChoiceNamed("Additional Fighting Style"), rules.Layer("Defense Fighting Style")))
+            .Should().Throw<ArgumentException>()
+            .WithMessage("'Defense Fighting Style' is already picked for Fighting Style of Fighter 1.");
+
+        champion.Choose(champion.ChoiceNamed("Additional Fighting Style"), rules.Layer("Archery Fighting Style"));
+        champion.FeatureNames().Should().Contain("Defense").And.Contain("Archery");
+    }
+
+    [Test]
     public void ChampionSurvivor()
     {
         var champion = Champion(18);

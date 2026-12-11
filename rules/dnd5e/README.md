@@ -20,9 +20,42 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 - `races/dwarf.yml`: the Dwarf and its subrace, the Hill Dwarf. A race is a layer like any other; it asks for its subrace with a choice.
 - `equipment/armor.yml`: the twelve armors and the shield. Each is a layer the character has while it is worn; they share the group `Armor`, the shield aside.
 
+## Making a character
+- Start from the layer `Base`. The player types in the six ability scores:
+  `Strength`, `Dexterity`, `Constitution`, `Intelligence`, `Wisdom` and `Charisma`.
+- Add a race, `Dwarf`, and the levels of each class in order: `Monk 1`, `Monk 2`, and so on.
+- Add an armor or a shield while it is worn, and take it off again.
+- Answer the choices the layers ask:
+
+| Choice | Asked by | Offers |
+|---|---|---|
+| First Class | `Base` | `Monk as first class`, `Fighter as first class` |
+| Skills | `Monk as first class`, `Fighter as first class` | two of the skills of that class |
+| Subrace | `Dwarf` | the group `Dwarf Subrace`: `Hill Dwarf` |
+| Fighting Style | `Fighter 1` | the group `Fighting Style` |
+| Monastic Tradition | `Monk 3` | the group `Monastic Tradition` |
+| Martial Archetype | `Fighter 3` | the group `Martial Archetype` |
+| Ability Score Improvement | `Monk 4`, 8, 12, 16 and 19; `Fighter 4`, 6, 8, 12, 14, 16 and 19 | two of the group `Ability Increase` |
+| Additional Fighting Style | `Champion with Fighter 10` | the group `Fighting Style` |
+
+## How the values are named
+- `Strength` to `Charisma`, as typed in, and their modifiers `StrengthMod` to `CharismaMod`.
+- `Level`, and the levels of each class, `MonkLevel` and `FighterLevel`. `Proficiency` follows `Level`.
+- The saving throws `StrengthSave` to `CharismaSave`, with `StrengthSaveProficiency` to `CharismaSaveProficiency`: 0 not proficient, 1 proficient.
+- The skills `Acrobatics` to `Survival`, with `AcrobaticsProficiency` to `SurvivalProficiency`: 0 none, 1 proficient, 2 expertise.
+  A skill of two words is one name: `AnimalHandling`, `SleightOfHand`.
+- `AC`, worked out from `ArmorBase` as [Replacing a formula](../../docs/rule-files.md#replacing-a-formula) shows.
+  `HP`, `Speed`, `Darkvision`, `Initiative`, `PassivePerception`, `Attacks`, and `CriticalOn`: the lowest roll of the d20 that is a critical hit.
+- Flags and counts: `WearingArmor` is 1 while an armor is worn, `WieldingShield` counts the shields held,
+  `SlowedByHeavyArmor` is 1 for who heavy armor slows, `Classes` and `FirstClasses` count the classes and the first classes.
+- What the classes and their subclasses add: `KiPoints`, `KiSaveDC`, `MartialArtsDie` (the sides of the die: 4 is a d4),
+  `UnarmoredMovement`, `SlowFallReduction`, `WholenessOfBodyHealing`, `TranquilityDC`,
+  `ActionSurgeUses`, `IndomitableUses`, `RemarkableAthlete` and `SurvivorHealing`.
+  Such a value is not on the sheet before the level that gives it.
+
 ## Not modelled yet
+- The rest of the SRD: the other races and classes, backgrounds, feats and spells.
 - Proficiencies that are not numbers: weapons, armor, tools, instruments and languages are only described in words.
-- Picking the same fighting style for two choices: nothing stops the Champion from taking the style it already has.
 - Fighting styles other than Defense: their bonus is on attack and damage rolls, which are not on the sheet.
 - Weapons and the rest of the equipment: attack and damage rolls are not on the sheet.
 - Things carried but not worn: only what is worn is a layer of the character.

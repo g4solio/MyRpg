@@ -44,7 +44,8 @@ sheet:
 The sheet is worked out again from the layers every time something changes,
 and every number can tell where it comes from.
 
-A layer can also list features in words, ask the player to pick other layers, and a class is written level by level.
+A layer can also list features in words, say what it asks of the character with checks,
+ask the player to pick other layers, and a class is written level by level.
 [Rule files](docs/rule-files.md) describes the idea and everything a rule file can say.
 
 The rules written so far are in [rules](rules): the D&D 5e base values, the skills and the Monk.

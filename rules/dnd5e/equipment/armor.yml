@@ -105,5 +105,8 @@ features:
 # A shield stacks on top of whatever gives the armor class.
 name: Shield
 sheet:
-  WieldingShield: { at_least: 1 }
+  # Every shield counts, so the check can tell when there are two.
+  WieldingShield: 1
   AC: { add: 2 }
+checks:
+  One shield at a time: WieldingShield <= 1

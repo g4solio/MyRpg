@@ -3,6 +3,10 @@
 name: Base
 sheet:
   Level: 0
+  # Every class adds 1 at its first level.
+  Classes: 0
+  # The class a character starts with adds 1.
+  FirstClasses: 0
 
   # Entered by the player.
   Strength: 0
@@ -12,7 +16,7 @@ sheet:
   Wisdom: 0
   Charisma: 0
 
-  # An armor and a shield raise these to 1 while they are worn.
+  # An armor raises the first to 1 while it is worn. Every shield held adds 1 to the second.
   WearingArmor: 0
   WieldingShield: 0
   # Heavy armor slows who is not strong enough for it: 1 yes, 0 no.
@@ -96,3 +100,21 @@ sheet:
   Survival: WisdomMod + SurvivalProficiency * Proficiency
 
   PassivePerception: 10 + Perception
+
+# What the rules ask of every character. The sheet lists the checks that do not hold.
+checks:
+  Strength is at most 20: Strength <= 20
+  Dexterity is at most 20: Dexterity <= 20
+  Constitution is at most 20: Constitution <= 20
+  Intelligence is at most 20: Intelligence <= 20
+  Wisdom is at most 20: Wisdom <= 20
+  Charisma is at most 20: Charisma <= 20
+  # The choice below picks one, but a layer can also be added to a character without being picked.
+  No more than one first class: FirstClasses <= 1
+
+# The class a character starts with gives more than a class it takes later:
+# the whole hit die, the saving throws, the skills. Each class says what, in a layer of this group.
+choose:
+  First Class:
+    pick: 1
+    from: First Class

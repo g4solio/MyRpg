@@ -154,7 +154,7 @@ public class FighterTests
     private static Character Fighter(int level)
     {
         var rules = TestRulebook.Dnd5e();
-        return new Character(rules.Layer("Base")).WithLevels(rules, "Fighter", level);
+        return new Character(rules.Layer("Base")).WithFirstClass(rules, "Fighter").WithLevels(rules, "Fighter", level);
     }
 
     private static Character Champion(int level)

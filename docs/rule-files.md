@@ -44,12 +44,12 @@ sheet:
 | `name` | The name of the layer. No two layers of a rulebook share a name. |
 | `sheet` | What the layer does to the values of the sheet. |
 | `features` | What the layer lets the character do, in words. |
+| `checks` | What the layer asks of the character. |
 | `choose` | What the layer asks the player to pick. |
 | `groups` | The groups the layer is in, so a choice can offer it. |
 | `stacks` | `true` when one choice can pick the layer more than once. |
 | `with` | Parts of the layer that wait for another layer. |
 | `levels` | Only for a class, in place of everything but `name`. |
-| `as_first_class` | Only for a class: what it gives as the first class of a character. |
 
 ## Values
 
@@ -170,6 +170,56 @@ features:
 
 Put the description in quotes when it holds a colon followed by a space.
 
+## Checks
+
+What the rules ask of a character, as `Name: formula`. The formula must be true.
+
+```yaml
+name: Base
+checks:
+  Strength is at most 20: Strength <= 20
+```
+
+A check stops nothing. The player can still type the number or take the layer, and the sheet is worked out
+all the same. It lists the checks that do not hold, each with the layer that asks it:
+
+```
+  Player   Strength 22
+  Base     asks "Strength is at most 20"   ==>   Sheet
+                                                 Strength 22
+                                                 failed checks:
+                                                   Base: Strength is at most 20
+```
+
+The checks of a layer are the collection a character with that layer has to keep.
+Those of the base layer hold for every character. A layer asks its own only while it is on the character,
+so what is about one class sits in that class:
+
+```yaml
+name: Monk
+levels:
+  1:
+    sheet:
+      Classes: 1
+    checks:
+      Monk with another class needs Dexterity 13 and Wisdom 13:
+        Classes <= 1 or (Dexterity >= 13 and Wisdom >= 13)
+```
+
+A layer can hold nothing but checks. That is how a table says the rules it plays by:
+a game where a character has one class adds this layer to its characters, or writes the check in its base layer.
+
+```yaml
+name: One Class Only
+checks:
+  One class only: Classes <= 1
+```
+
+- A check reads the finished sheet and changes none of its numbers.
+- A check that reads a value no layer gives is an error, like any other formula.
+- A layer that is on the character twice asks its checks once.
+- `Classes` is a value like any other, not a word of the engine: in the D&D rules each class adds 1 to it at its first level.
+
 ## Choices
 
 A layer can ask the player to pick other layers. An option is just the name of a layer,
@@ -280,7 +330,7 @@ with:
 This is how a subclass is written: the Monk asks for its tradition once, at level 3,
 and the tradition grows as the Monk gains levels.
 
-- A part holds `sheet`, `features` and `choose`, like a level of a class.
+- A part holds `sheet`, `features`, `checks` and `choose`, like a level of a class.
 - A part joins right after the layer it waits for, and shows in the steps of a value as `Way of the Open Hand with Monk 6`.
 - A part waits for a layer, not for a number. "From character level 5" is still an `if` on a line of the sheet.
 - A part waits for a layer the player added or picked. It does not wait for another part.
@@ -304,48 +354,62 @@ levels:
   3:
 ```
 
-- A level holds `sheet`, `features` and `choose`. Nothing else goes next to `levels` but `name` and `as_first_class`.
+- A level holds `sheet`, `features`, `checks` and `choose`. Nothing else goes next to `levels` but `name`.
 - Each level adds 1 to `Level`, and 1 to the level of its class: `MonkLevel` for "Monk".
   That is why `KiPoints: MonkLevel` stays right for a character with levels in two classes.
 - A level that is empty, or that the file skips, is still a level.
 
-### The first class
+### What only the first class gives
 
-Some things come only from the first class of a character: the whole hit die at first level,
-the saving throws, the skills. A class keeps them apart, under `as_first_class`:
+In some games the class a character starts with gives more than a class it takes later:
+the whole hit die at first level, the saving throws, the skills.
+A rule file has no word for that. It is a layer of its own, and the base layer asks the player for it:
 
 ```yaml
+name: Base
+choose:
+  First Class:
+    pick: 1
+    from: First Class
+---
+name: Monk as first class
+groups: First Class
+sheet:
+  # The whole d8 at first level, in place of the 5 of any other level.
+  HP: 3
+  DexteritySaveProficiency: { at_least: 1 }
+  # Starts here too, so the check can read it on a character with no Monk level.
+  MonkLevel: 0
+checks:
+  The character has a Monk level: MonkLevel >= 1
+choose:
+  Skills:
+    pick: 2
+    from: [Acrobatics Proficiency, Stealth Proficiency]
+---
 name: Monk
-as_first_class:
-  sheet:
-    # The whole d8 at first level, in place of the 5 of any other level.
-    HP: 3
-    DexteritySaveProficiency: { at_least: 1 }
-  choose:
-    Skills:
-      pick: 2
-      from: [Acrobatics Proficiency, Stealth Proficiency]
 levels:
   1:
     sheet:
       HP: 5 * MonkLevel
 ```
 
-The first class is the class of the first level the character got. Nobody has to say it:
-
 ```
-  the character got          what joins
+  the player decided              what joins
 
-  Monk 1          ------>    Monk as first class      HP 3, the saves, the skills
-                             Monk 1                   HP 5
-  Monk 2          ------>    Monk 2
-  Fighter 1       ------>    Fighter 1                HP 6
-                             (Fighter as first class stays out)
+  First Class: Monk     ------>   Monk as first class      HP 3, the saves, the skills
+  Monk 1                ------>   Monk 1                   HP 5
+  Monk 2                ------>   Monk 2
+  Fighter 1             ------>   Fighter 1                HP 6
+                                  (Fighter as first class was not picked)
 ```
 
-- The block holds `sheet`, `features` and `choose`, like a level.
-- It joins right before the first level of its class, and shows in the steps of a value as `Monk as first class`.
-- Take the first level off and the class of the next one becomes the first.
+- The first class is what the player says it is. The engine does not work it out from the order of the levels.
+- The check tells when the picked class has no level on the character.
+- The choice picks one first class. A layer can also be added to a character without being picked,
+  so the D&D rules count the first classes in a value and check that there is no more than one.
+- In the steps of a value the layer shows with the layer that asked for it: `Base: Monk as first class`.
+- A game where a character has one class needs none of this: everything goes in level 1.
 
 ## Files
 
@@ -363,7 +427,10 @@ var monk = new Character(rules.Layer("Base"));
 monk.Set("Dexterity", 16);
 monk.Add(rules.Layer("Monk 1"));
 
-var skills = monk.OpenChoices.Single();
+var firstClass = monk.OpenChoices.Single();  // the base layer asks for it
+monk.Choose(firstClass, rules.Layer("Monk as first class"));
+
+var skills = monk.OpenChoices.Single();      // and the first class asks for its skills
 monk.Choose(skills, rules.Layer("Acrobatics Proficiency"), rules.Layer("Stealth Proficiency"));
 
 monk.Add(rules.Layer("Leather Armor"));     // an item is a layer too
@@ -372,5 +439,6 @@ monk.Remove(rules.Layer("Leather Armor"));  // and can be taken off again
 monk.Sheet["Acrobatics"];          // 5
 monk.Sheet.Explain("Acrobatics");  // the steps that made it
 monk.Sheet.Features;               // what the character can do
+monk.Sheet.FailedChecks;           // what the rules ask and the character does not keep
 rules.Options(skills);             // the layers a choice offers
 ```

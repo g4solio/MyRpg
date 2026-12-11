@@ -45,30 +45,38 @@ public class MulticlassTests
     }
 
     [Test]
-    public void FirstClassIsTheOneOfTheFirstLevelTheCharacterHas()
+    public void FirstClassIsTheOneThePlayerPicked()
     {
         var rules = TestRulebook.Dnd5e();
-        var character = NewCharacter(rules);
+        var character = NewCharacter(rules).WithFirstClass(rules, "Monk");
         character.Add(rules.Layer("Monk 1"));
         character.Add(rules.Layer("Fighter 1"));
 
         character.Sheet["HP"].Should().Be(14, "8 for the Monk + 6 for the Fighter");
+        character.Sheet.Explain("HP").Select(step => step.Source)
+            .Should().Equal("Base", "Base: Monk as first class", "Monk 1", "Fighter 1");
 
         character.Remove(rules.Layer("Monk 1"));
 
+        character.Sheet["HP"].Should().Be(9, "the Monk is still the first class: its 3 + 6 for the Fighter");
+        character.FailedChecks().Should().Equal("Monk as first class: The character has a Monk level");
+
+        character.WithFirstClass(rules, "Fighter");
+
         character.Sheet["HP"].Should().Be(10, "the Fighter is the first class now, with its whole d10");
+        character.FailedChecks().Should().BeEmpty();
     }
 
     private static Character MonkThenFighter()
     {
         var rules = TestRulebook.Dnd5e();
-        return NewCharacter(rules).WithLevels(rules, "Monk", 5).WithLevels(rules, "Fighter", 5);
+        return NewCharacter(rules).WithFirstClass(rules, "Monk").WithLevels(rules, "Monk", 5).WithLevels(rules, "Fighter", 5);
     }
 
     private static Character FighterThenMonk()
     {
         var rules = TestRulebook.Dnd5e();
-        return NewCharacter(rules).WithLevels(rules, "Fighter", 5).WithLevels(rules, "Monk", 5);
+        return NewCharacter(rules).WithFirstClass(rules, "Fighter").WithLevels(rules, "Fighter", 5).WithLevels(rules, "Monk", 5);
     }
 
     // A Constitution of 10 adds nothing to the hit points, so they show the hit dice alone.

@@ -10,12 +10,12 @@ internal static class Keywords
     public const string Stacks = "stacks";
     public const string Sheet = "sheet";
     public const string Features = "features";
+    public const string Checks = "checks";
     public const string Choose = "choose";
     public const string Pick = "pick";
     public const string From = "from";
     public const string With = "with";
     public const string Levels = "levels";
-    public const string AsFirstClass = "as_first_class";
     public const string Condition = "if";
 
     /// <summary>The value every class level adds 1 to. A class counts its own levels too: "Monk" in "MonkLevel".</summary>

@@ -135,8 +135,11 @@ public class Character
                 $"{asked.Source} cannot pick '{loop.Name}' for {asked.Name}: it leads back to {asked.Source}.");
     }
 
+    // The order of docs/rule-files.md, "The sheet is worked out from the layers".
     private IEnumerable<Layer> Stack()
     {
+        // The base layer, the numbers typed in, then the layers as the character got them,
+        // each followed by what was picked for it.
         var layers = new[] { _baseLayer, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
         var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
 

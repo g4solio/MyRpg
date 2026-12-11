@@ -1,0 +1,137 @@
+# Using the engine from code
+
+The engine is a C# library. This page shows what a program does with it: load rules, make a character,
+answer its choices and read its sheet. [[Getting started|Getting-started]] sets up a program that references it.
+
+## The two projects
+
+| Project | What it holds | Depends on |
+|---|---|---|
+| `MyRpg.Core` | `Character`, `Layer`, `Sheet`, and the engine that works a sheet out. | nothing |
+| `MyRpg.Rules` | `Rulebook`, which reads rule files into layers. | `MyRpg.Core`, YamlDotNet, NCalc |
+
+Each project has the namespace of its name. A program references `MyRpg.Rules`; there is no NuGet package yet.
+
+## Load the rules
+
+```csharp
+var rules = Rulebook.Load("rules/dnd5e");
+
+var tiny = Rulebook.Parse("""
+    name: Base
+    sheet:
+      Luck: 3
+    """);
+```
+
+| Member | What it does |
+|---|---|
+| `Rulebook.Load(folder)` | Reads every `.yml` file of the folder and of its subfolders. |
+| `Rulebook.Parse(yaml)` | Reads rules held in a string. A mistake names `rules` in place of a file. |
+| `rules.Layer(name)` | The layer of that name. A `KeyNotFoundException` if there is none: its message lists the known layers. |
+| `rules.Options(choice)` | The layers a choice offers. |
+
+A mistake in the rules stops `Load` and `Parse`: a `RuleFileException` for a mistake in a file, with the file and the line,
+and an `ArgumentException` for two layers of one name, or a name that leads to no layer.
+The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#mistakes) lists the messages.
+
+## Make a character
+
+```csharp
+var monk = new Character(rules.Layer("Base"));
+monk.Set("Dexterity", 16);
+monk.Add(rules.Layer("Monk 1"));
+monk.Add(rules.Layer("Leather Armor"));
+monk.Remove(rules.Layer("Leather Armor"));
+```
+
+| Member | What it does |
+|---|---|
+| `new Character(baseLayer)` | A character with nothing but the base layer, which says where every value starts. |
+| `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. |
+| `Add(layer)` | Gives the character a layer: a race, a class level, an item. The same layer can be added more than once. |
+| `Remove(layer)` | Takes off the last layer of that name that `Add` gave. An `ArgumentException` if there is none. |
+
+A picked layer is not taken off with `Remove`: answer its choice again.
+
+## Answer choices
+
+```csharp
+var firstClass = monk.OpenChoices.Single();
+foreach (var option in rules.Options(firstClass))
+    Console.WriteLine(option.Name);
+
+monk.Choose(firstClass, rules.Layer("Monk as first class"));
+```
+
+| Member | What it does |
+|---|---|
+| `Choices` | Every choice the layers of the character ask, answered or not. |
+| `OpenChoices` | The choices not answered yet. |
+| `Choose(choice, picks)` | Answers a choice with the layers picked. Choosing again replaces the answer. |
+
+A `Choice` has a `Name`, and a `Source`: the layer that asks it.
+Two layers can ask choices of the same name, like the Ability Score Improvement of Monk 4 and of Monk 8. The `Source` tells them apart.
+
+- `Choose` refuses with an `ArgumentException` a choice no layer of the character asks, the wrong number of picks,
+  a layer the choice does not offer, the same layer twice unless it stacks,
+  and a pick that leads back to the layer that asked.
+- An answer is kept when the layer that asked is taken off, and counts again if the layer comes back.
+- A choice left open stops nothing: the sheet is worked out without it.
+
+## Read the sheet
+
+```csharp
+var sheet = monk.Sheet;
+var ac = sheet["AC"];
+
+foreach (var step in sheet.Explain("ArmorBase"))
+    Console.WriteLine($"{step.Source}: {step.Operation} {step.Amount}, read {string.Join(", ", step.Reads)}");
+```
+
+| Member | What it gives |
+|---|---|
+| `sheet[value]` | The number. A `KeyNotFoundException` if no layer gives the value. |
+| `sheet.Defines(value)` | Whether a layer gives the value. A value that a class gives from some level on is not there before it. |
+| `sheet.Values` | The names of the values, in the order the layers first give them. |
+| `sheet.Explain(value)` | The steps of the value, in the order they are applied: `Source`, `Operation`, `Amount` and `Reads`. Empty if no layer gives the value. |
+| `sheet.Features` | What the character can do: `Name`, `Description`, and `Source`, the layer that gives it. |
+| `sheet.FailedChecks` | The checks the character does not keep: `Name`, and `Source`, the layer that asks it. |
+
+- The sheet is worked out the first time it is read after a change, and kept until the next `Set`, `Add`, `Remove` or `Choose`.
+- Working it out throws an `UndefinedValueException` when a rule reads a value no layer gives,
+  and a `SheetDidNotSettleException` when it does not settle in 20 passes. Its `StillChanging` names the values.
+- The `Source` of a step of a picked layer names the layer that asked too: `Base: Monk as first class`.
+  The `Source` of a feature or of a check is the name of the layer alone.
+- `Character.Player` is the name of the layer of the numbers typed in, as the steps show it: `Player`.
+
+## Layers written in C#
+
+A `Layer` is a name and a list of rules, and a rule can be written in C#. That is for a number a formula says badly,
+like one read from a table:
+
+```csharp
+sealed record TableRule(string Value, string Key, IReadOnlyDictionary<int, double> Table) : IRule
+{
+    public IEnumerable<Change> Apply(SheetReader sheet) =>
+        Table.TryGetValue((int)sheet[Key], out var amount) ? [new Change(Value, Operation.Add, amount)] : [];
+}
+```
+
+```csharp
+var parcels = new Dictionary<int, double> { [1] = 4, [2] = 5, [3] = 7, [4] = 8, [5] = 10 };
+
+var sheet = SheetEngine.Settle([
+    new Layer("Base", [new ConstantRule("Grit", 3)]),
+    new Layer("Parcels", [new TableRule("Parcels", "Grit", parcels)]),
+]);
+
+var load = sheet["Parcels"];  // 7
+```
+
+- A rule reads the sheet through the `SheetReader` it is given, and answers with the changes it wants.
+  It never writes to the sheet. What it reads shows in the `Reads` of its steps.
+- A rule must give the same answer for the same sheet, and must not add a value to itself.
+- `ConstantRule(value, amount)` adds a fixed amount: it is how the numbers typed in reach the sheet.
+- `SheetEngine.Settle(layers)` works out a sheet from a list of layers, without a character.
+  A layer made in C# can also be given to a character with `Add`.

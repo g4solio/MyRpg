@@ -11,15 +11,16 @@ public class Character
     /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
     public const string Player = "Player";
 
-    private readonly Layer _baseRules;
+    private readonly Layer _baseLayer;
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
     private readonly Dictionary<(string Source, string Name), IReadOnlyList<Layer>> _picks = new();
     private Sheet? _sheet;
 
-    public Character(Layer baseRules)
+    /// <summary>A character with nothing but the base layer, which says where every value starts.</summary>
+    public Character(Layer baseLayer)
     {
-        _baseRules = baseRules;
+        _baseLayer = baseLayer;
     }
 
     public Sheet Sheet => _sheet ??= SheetEngine.Settle(Stack().ToList());
@@ -136,7 +137,7 @@ public class Character
 
     private IEnumerable<Layer> Stack()
     {
-        var layers = new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
+        var layers = new[] { _baseLayer, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
         var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
 
         // A part joins right after the layer it waits for, with what was picked for its own choices.

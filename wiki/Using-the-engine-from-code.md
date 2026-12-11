@@ -12,6 +12,10 @@ answer its choices, read its sheet and keep it in a file. [[Getting started|Gett
 
 Each project has the namespace of its name. A program references `MyRpg.Rules`; there is no NuGet package yet.
 
+A third project, `MyRpg.Cli`, is such a program: the console program `myrpg`, which prints the sheet of a character kept in a file.
+It is one file, [Program.cs](https://github.com/g4solio/MyRpg/blob/main/src/MyRpg.Cli/Program.cs),
+and it uses nothing but what this page describes.
+
 ## Load the rules
 
 ```csharp
@@ -135,6 +139,29 @@ var again = CharacterFile.Read(File.ReadAllText("monk.yml"), rules);
 - An answer kept for a layer that was taken off is not written.
 - Keep the file out of the rulebook folder: `Rulebook.Load` reads every `.yml` and `.yaml` file there as rules.
 - The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#character-files) describes the file.
+
+## Catch the mistakes
+
+A mistake in a file does not come as one kind of exception. A program that reads files a person wrote,
+and wants to answer with a message and not a stack trace, meets all of these:
+
+| Exception | Thrown by | For |
+|---|---|---|
+| `RuleFileException` | `Rulebook.Load`, `Rulebook.Parse`, `CharacterFile.Read` | A mistake in a file, with its line. `Load` names the file, from the rulebook folder. `Parse` names `rules` and `Read` names `character`: they are given text, so the message cannot tell which file it was. |
+| `ArgumentException` | `Rulebook.Load`, `Rulebook.Parse` | Two layers of one name, or a name that leads to no layer. |
+| `IOException`, `UnauthorizedAccessException` | `Rulebook.Load`, and reading the character file | A folder or a file that cannot be opened. |
+| `UndefinedValueException`, `SheetDidNotSettleException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | Rules that read a value no layer gives, or that do not settle. |
+| `InvalidOperationException` | `OpenChoices`, `PicksAsked`, `Choose` | A choice that asks for a number of picks that is not whole, or below 0. |
+| `KeyNotFoundException` | `sheet[value]`, `rules.Layer(name)` | A name that is not there. |
+| `ArgumentException` | `Set`, `Remove`, `Choose`, `Restore` | A change the character refuses. |
+
+- A rule is read when the rules are loaded, but worked out only when the sheet is.
+  So `Load` passing does not mean the sheet will: read `Sheet` inside the same `try`.
+- `OpenChoices` is worked out as it is walked, not when it is read. Walk it inside the `try` too,
+  or keep it there as a list: `character.OpenChoices.ToList()`.
+- A formula that can be read but cannot be worked out, like one that calls a function that does not exist,
+  throws what NCalc, the formula library, throws, with no file and no layer in its message.
+- The console program catches every exception and prints its message. A program that has more to lose catches these by name.
 
 ## Layers written in C#
 

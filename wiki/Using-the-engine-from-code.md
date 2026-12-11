@@ -26,7 +26,7 @@ var tiny = Rulebook.Parse("""
 
 | Member | What it does |
 |---|---|
-| `Rulebook.Load(folder)` | Reads every `.yml` file of the folder and of its subfolders. |
+| `Rulebook.Load(folder)` | Reads every `.yml` and `.yaml` file of the folder and of its subfolders. |
 | `Rulebook.Parse(yaml)` | Reads rules held in a string. A mistake names `rules` in place of a file. |
 | `rules.Layer(name)` | The layer of that name. A `KeyNotFoundException` if there is none: its message lists the known layers. |
 | `rules.Options(choice)` | The layers a choice offers. |
@@ -133,7 +133,7 @@ var again = CharacterFile.Read(File.ReadAllText("monk.yml"), rules);
 - `Read` throws a `RuleFileException` that names `character` and the line: for a name the rulebook does not have,
   an answer to a choice no layer of the character asks, and a pick its choice can never take.
 - An answer kept for a layer that was taken off is not written.
-- Keep the file out of the rulebook folder: `Rulebook.Load` reads every `.yml` file there as rules.
+- Keep the file out of the rulebook folder: `Rulebook.Load` reads every `.yml` and `.yaml` file there as rules.
 - The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#character-files) describes the file.
 
 ## Layers written in C#

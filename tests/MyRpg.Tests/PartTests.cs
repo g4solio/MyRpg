@@ -1,0 +1,63 @@
+namespace MyRpg.Tests;
+
+/// <summary>What docs/rule-files.md says in "Parts that wait for another layer".</summary>
+public class PartTests
+{
+    [Test]
+    public void PartJoinsWithTheLayerItWaitsFor()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Armor: 0
+              Riding: 0
+            ---
+            name: Knight
+            ---
+            name: Oath
+            sheet:
+              Armor: { add: 1 }
+            with:
+              Knight:
+                sheet:
+                  Armor: { add: 2 }
+                choose:
+                  Mount:
+                    pick: 1
+                    from: Horse
+            ---
+            name: Horse
+            sheet:
+              Riding: { add: 5 }
+            """);
+        var character = new Character(rules.Layer("Base"));
+        character.Add(rules.Layer("Oath"));
+
+        character.Sheet["Armor"].Should().Be(1, "the part waits for Knight");
+        character.Choices.Should().BeEmpty("so does its choice");
+
+        character.Add(rules.Layer("Knight"));
+
+        character.Sheet["Armor"].Should().Be(3, "1 + 2 with Knight");
+        character.Sheet.Explain("Armor").Select(step => step.Source).Should().Equal("Base", "Oath", "Oath with Knight");
+
+        character.Choose(character.OpenChoices.Single(), rules.Layer("Horse"));
+        character.Sheet["Riding"].Should().Be(5);
+        character.Sheet.Explain("Riding").Last().Source.Should().Be("Oath with Knight: Horse");
+    }
+
+    [Test]
+    public void PartThatWaitsForNoLayerIsReportedWhenTheRulesAreRead()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Oath
+            with:
+              Knigth:
+                sheet:
+                  Armor: { add: 2 }
+            """);
+
+        parsing.Should().Throw<ArgumentException>()
+            .WithMessage("Oath has a part with 'Knigth', which is no layer.");
+    }
+}

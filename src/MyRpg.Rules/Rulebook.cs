@@ -5,7 +5,8 @@ namespace MyRpg.Rules;
 /// <summary>Every layer found in a folder of rule files, by name.</summary>
 public class Rulebook
 {
-    private const string RuleFiles = "*.yml";
+    // A YAML file is named either way.
+    private static readonly string[] RuleFiles = [".yml", ".yaml"];
 
     // What a mistake names as its file when the rules were not read from one.
     private const string NoFile = "rules";
@@ -21,10 +22,14 @@ public class Rulebook
         RefuseUnknownNames();
     }
 
-    /// <summary>Reads every .yml file of the folder and of its subfolders.</summary>
+    /// <summary>Reads every .yml and .yaml file of the folder and of its subfolders.</summary>
     public static Rulebook Load(string folder) =>
-        new(Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories)
+        new(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Where(IsRuleFile)
             .SelectMany(file => RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file))));
+
+    private static bool IsRuleFile(string file) =>
+        RuleFiles.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Reads rules that are not in a file.</summary>
     public static Rulebook Parse(string yaml) => new(RuleFile.Read(yaml, NoFile));

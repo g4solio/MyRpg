@@ -562,11 +562,12 @@ checks:
 
 ## Files
 
-- A rulebook is a folder. Every `.yml` file in it is read, subfolders included. A `.yaml` file is not.
+- A rulebook is a folder. Every `.yml` and `.yaml` file in it is read, subfolders included.
 - A file holds one layer or several, separated by a line with `---`.
   A file must not end with `---`: the empty layer after it is a mistake.
 - `#` starts a comment, at the start of a line or after a space.
 - A layer can name layers of any other file.
+- A number is written the same on every machine: `1.5`, with a point.
 
 ## Character files
 
@@ -616,7 +617,7 @@ change a rule, and every saved character follows.
 - A name the rulebook does not have, an answer to a choice no layer of the character asks,
   and a pick its choice can never take are mistakes: see [Mistakes](#mistakes).
 - An answer kept for a layer that was taken off is not written.
-- A character file is not a rule file. Keep it out of the rulebook folder, where every `.yml` file is read as rules.
+- A character file is not a rule file. Keep it out of the rulebook folder, where every `.yml` and `.yaml` file is read as rules.
 
 ## Mistakes
 
@@ -639,6 +640,7 @@ base.yml, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.
 | Nothing where a value belongs | `expected a value here.` |
 | `stacks` that is not `true` or `false` | `expected true or false here.` |
 | A level that is not a whole number from 1 | `a level must be a number, starting from 1.` |
+| One level written twice, as `1` and as `01` | `level 1 is written twice.` |
 | A `pick` written as a number that is not whole, or below 1 | `'pick' must be a number, starting from 1.` |
 | A class with more than `name` and `levels` | `a class has only 'name' and 'levels'; everything else goes inside a level.` |
 | The same key twice in one place | `Duplicate key Strength` |

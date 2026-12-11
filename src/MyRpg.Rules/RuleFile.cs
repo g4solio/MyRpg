@@ -44,7 +44,7 @@ internal class RuleFile : YamlFile
 
     private IEnumerable<Layer> Levels(string className, YamlNode node)
     {
-        var levels = Mapping(node).Children.ToDictionary(level => Count(level.Key, "a level"), level => level.Value);
+        var levels = ByNumber(node);
         var topLevel = levels.Keys.DefaultIfEmpty().Max();
         var classLevel = className.Replace(" ", "") + Keywords.Level;
 
@@ -57,6 +57,21 @@ internal class RuleFile : YamlFile
                 new ConstantRule(Keywords.Level, 1),
                 new ConstantRule(classLevel, 1));
         }
+    }
+
+    // 1 and 01 are two keys to YAML, and one level to a class.
+    private Dictionary<int, YamlNode> ByNumber(YamlNode levels)
+    {
+        var byNumber = new Dictionary<int, YamlNode>();
+
+        foreach (var (key, content) in Mapping(levels).Children)
+        {
+            var level = Count(key, "a level");
+            if (!byNumber.TryAdd(level, content))
+                throw Problem(key, $"level {level} is written twice.");
+        }
+
+        return byNumber;
     }
 
     private IReadOnlyDictionary<string, Layer> Parts(YamlNode parts, string name) =>
@@ -156,8 +171,9 @@ internal class RuleFile : YamlFile
     private bool TrueOrFalse(YamlNode node) =>
         bool.TryParse(Text(node), out var answer) ? answer : throw Problem(node, "expected true or false here.");
 
+    // Read the same on every machine, whatever its language writes a sign as.
     private int Count(YamlNode node, string what) =>
-        int.TryParse(Text(node), out var count) && count >= 1
+        int.TryParse(Text(node), NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) && count >= 1
             ? count
             : throw Problem(node, $"{what} must be a number, starting from 1.");
 }

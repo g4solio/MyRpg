@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace MyRpg.Tests;
 
 public class RuleFileTests
@@ -58,6 +60,35 @@ public class RuleFileTests
     }
 
     [Test]
+    public void NumberIsReadTheSameOnEveryMachine()
+    {
+        var machine = CultureInfo.CurrentCulture;
+        var withAnotherPlusSign = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        withAnotherPlusSign.NumberFormat.PositiveSign = "plus";
+        CultureInfo.CurrentCulture = withAnotherPlusSign;
+
+        try
+        {
+            var rules = Rulebook.Parse("""
+                name: Rogue
+                choose:
+                  Skills:
+                    pick: +2
+                    from: Stealth Training
+                ---
+                name: Stealth Training
+                """);
+            var rogue = new Character(rules.Layer("Rogue"));
+
+            rogue.PicksAsked(rogue.ChoiceNamed("Skills")).Should().Be(2);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = machine;
+        }
+    }
+
+    [Test]
     public void ClassCountsItsOwnLevels()
     {
         var rules = Rulebook.Parse("""
@@ -96,6 +127,21 @@ public class RuleFileTests
 
         parsing.Should().Throw<RuleFileException>()
             .WithMessage("rules, line 1: a class has only 'name' and 'levels'; everything else goes inside a level.");
+    }
+
+    [TestCase("1", "rules, line 5: Duplicate key 1", Description = "YAML itself refuses one key twice")]
+    [TestCase("01", "rules, line 5: level 1 is written twice.")]
+    public void LevelWrittenTwiceIsReportedWithItsLine(string again, string problem)
+    {
+        var parsing = () => Rulebook.Parse($"""
+            name: Monk
+            levels:
+              1:
+              2:
+              {again}:
+            """);
+
+        parsing.Should().Throw<RuleFileException>().WithMessage(problem);
     }
 
     [Test]
@@ -162,5 +208,27 @@ public class RuleFileTests
         rules.Invoking(r => r.Layer("Palladin 1"))
             .Should().Throw<KeyNotFoundException>()
             .WithMessage("No layer named 'Palladin 1'. Known layers: *Paladin 1*");
+    }
+
+    [Test]
+    public void FileNamedYamlIsReadLikeOneNamedYml()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "base.yml"), "name: Base");
+            File.WriteAllText(Path.Combine(folder, "dwarf.yaml"), "name: Dwarf");
+            File.WriteAllText(Path.Combine(folder, "notes.txt"), "not rules");
+
+            var rules = Rulebook.Load(folder);
+
+            rules.Layer("Base").Name.Should().Be("Base");
+            rules.Layer("Dwarf").Name.Should().Be("Dwarf");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 }

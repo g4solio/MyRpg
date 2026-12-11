@@ -5,6 +5,8 @@ sheet:
   Level: 0
   # Every class adds 1 at its first level.
   Classes: 0
+  # The class a character starts with adds 1.
+  FirstClasses: 0
 
   # Entered by the player.
   Strength: 0
@@ -107,6 +109,8 @@ checks:
   Intelligence is at most 20: Intelligence <= 20
   Wisdom is at most 20: Wisdom <= 20
   Charisma is at most 20: Charisma <= 20
+  # The choice below picks one, but a layer can also be added to a character without being picked.
+  No more than one first class: FirstClasses <= 1
 
 # The class a character starts with gives more than a class it takes later:
 # the whole hit die, the saving throws, the skills. Each class says what, in a layer of this group.

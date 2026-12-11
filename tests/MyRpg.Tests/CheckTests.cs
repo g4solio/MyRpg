@@ -38,6 +38,25 @@ public class CheckTests
     }
 
     [Test]
+    public void NoMoreThanOneFirstClass()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var character = new Character(rules.Layer("Base")).WithFirstClass(rules, "Monk");
+        character.Set("Dexterity", 13);
+        character.Set("Wisdom", 13);
+        character.Add(rules.Layer("Monk 1"));
+        character.Add(rules.Layer("Fighter 1"));
+
+        character.FailedChecks().Should().BeEmpty("the choice of the base rules picks one first class");
+
+        character.Add(rules.Layer("Fighter as first class"));
+
+        character.FailedChecks().Should().Equal(
+            ["Base: No more than one first class"],
+            "a layer added without being picked gets past the choice, not past the check");
+    }
+
+    [Test]
     public void OneShieldAtATime()
     {
         var rules = TestRulebook.Dnd5e();

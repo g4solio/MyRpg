@@ -406,6 +406,8 @@ levels:
 
 - The first class is what the player says it is. The engine does not work it out from the order of the levels.
 - The check tells when the picked class has no level on the character.
+- The choice picks one first class. A layer can also be added to a character without being picked,
+  so the D&D rules count the first classes in a value and check that there is no more than one.
 - In the steps of a value the layer shows with the layer that asked for it: `Base: Monk as first class`.
 - A game where a character has one class needs none of this: everything goes in level 1.
 

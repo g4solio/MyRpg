@@ -5,6 +5,7 @@
 name: Fighter as first class
 groups: First Class
 sheet:
+  FirstClasses: 1
   # The whole d10 at first level, in place of the 6 of any other level.
   HP: 4
   StrengthSaveProficiency: { at_least: 1 }

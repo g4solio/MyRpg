@@ -5,6 +5,7 @@
 name: Monk as first class
 groups: First Class
 sheet:
+  FirstClasses: 1
   # The whole d8 at first level, in place of the 5 of any other level.
   HP: 3
   StrengthSaveProficiency: { at_least: 1 }

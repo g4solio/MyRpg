@@ -1,0 +1,219 @@
+namespace MyRpg.Tests;
+
+/// <summary>A character written as text and read back: docs/rule-files.md, "Character files".</summary>
+public class CharacterFileTests
+{
+    private Rulebook _rules = null!;
+    private Character _priest = null!;
+
+    [SetUp]
+    public void Priest()
+    {
+        _rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+              Wisdom: 0
+              Stealth: 0
+            ---
+            name: Priest
+            levels:
+              1:
+                choose:
+                  Prayers:
+                    pick: PriestLevel + 1
+                    from: Prayer
+                  Calling:
+                    pick: 1
+                    from: Scout
+              2:
+            ---
+            name: Bless
+            groups: Prayer
+            ---
+            name: Light
+            groups: Prayer
+            ---
+            name: Guidance
+            groups: Prayer
+            ---
+            name: Scout
+            choose:
+              Training:
+                pick: 1
+                from: Stealth Training
+            ---
+            name: Stealth Training
+            sheet:
+              Stealth: { add: 2 }
+            ---
+            name: Lantern
+            """);
+        _priest = new Character(_rules.Layer("Base"));
+        _priest.Set("Wisdom", 15);
+        _priest.Add(_rules.Layer("Priest 1"));
+        _priest.Choose(_priest.ChoiceNamed("Prayers"), _rules.Layer("Bless"), _rules.Layer("Light"));
+        _priest.Choose(_priest.ChoiceNamed("Calling"), _rules.Layer("Scout"));
+        _priest.Choose(_priest.ChoiceNamed("Training"), _rules.Layer("Stealth Training"));
+    }
+
+    [Test]
+    public void CharacterIsWrittenAsWhatThePlayerDecided()
+    {
+        _priest.Set("Wisdom", 15.5);
+        _priest.Add(_rules.Layer("Lantern"));
+        _priest.Add(_rules.Layer("Lantern"));
+
+        Lines(CharacterFile.Write(_priest)).Should().Equal(Lines("""
+            base: Base
+            values:
+              Wisdom: 15.5
+            layers:
+              - Priest 1
+              - Lantern
+              - Lantern
+            picks:
+              Priest 1:
+                Prayers:
+                  - Bless
+                  - Light
+                Calling: Scout
+              Scout:
+                Training: Stealth Training
+            """));
+    }
+
+    [Test]
+    public void CharacterWithNoDecisionIsOnlyItsBase()
+    {
+        var text = CharacterFile.Write(new Character(_rules.Layer("Base")));
+
+        Lines(text).Should().Equal("base: Base");
+        CharacterFile.Read(text, _rules).Sheet["Wisdom"].Should().Be(0);
+    }
+
+    [Test]
+    public void CharacterReadBackIsTheSame()
+    {
+        var text = CharacterFile.Write(_priest);
+
+        var copy = CharacterFile.Read(text, _rules);
+
+        copy.Sheet["Wisdom"].Should().Be(15);
+        copy.Sheet["Stealth"].Should().Be(2, "Scout was picked, and Stealth Training for it");
+        copy.OpenChoices.Should().BeEmpty();
+        CharacterFile.Write(copy).Should().Be(text);
+    }
+
+    [Test]
+    public void ChampionReadBackHasTheSameSheet()
+    {
+        var rules = TestRulebook.Dnd5e();
+        var champion = new Character(rules.Layer("Base")).WithFirstClass(rules, "Fighter").WithLevels(rules, "Fighter", 10);
+        champion.Set("Strength", 16);
+        champion.Set("Dexterity", 12);
+        champion.Add(rules.Layer("Dwarf"));
+        champion.Add(rules.Layer("Chain Mail"));
+        champion.Choose(champion.ChoiceNamed("Subrace"), rules.Layer("Hill Dwarf"));
+        champion.Choose(champion.ChoiceNamed("Fighting Style"), rules.Layer("Defense Fighting Style"));
+        champion.Choose(champion.ChoiceNamed("Martial Archetype"), rules.Layer("Champion"));
+        champion.Choose(champion.ChoiceNamed("Additional Fighting Style"), rules.Layer("Archery Fighting Style"));
+        champion.Choose(
+            champion.Choices.Single(choice => choice.Source == "Fighter 4"),
+            rules.Layer("Strength +1"), rules.Layer("Strength +1"));
+
+        var copy = CharacterFile.Read(CharacterFile.Write(champion), rules);
+
+        Numbers(copy).Should().Equal(Numbers(champion));
+        copy.FeatureNames().Should().Equal(champion.FeatureNames());
+        Open(copy).Should().Equal(Open(champion)).And.Contain("Fighter 6: Ability Score Improvement");
+    }
+
+    [Test]
+    public void AnswerThatNoLongerFitsIsReadBackAsItIs()
+    {
+        _priest.Add(_rules.Layer("Priest 2"));
+        Open(_priest).Should().Equal(["Priest 1: Prayers"], "it asks for one more now");
+
+        var copy = CharacterFile.Read(CharacterFile.Write(_priest), _rules);
+
+        Open(copy).Should().Equal("Priest 1: Prayers");
+        copy.Picks(copy.ChoiceNamed("Prayers")).Select(pick => pick.Name)
+            .Should().Equal(["Bless", "Light"], "the earlier picks stay until the player answers again");
+    }
+
+    [Test]
+    public void AnswerCanComeBeforeTheOneThatBringsItsQuestion()
+    {
+        var priest = CharacterFile.Read("""
+            base: Base
+            layers:
+              - Priest 1
+            picks:
+              Scout:
+                Training: Stealth Training
+              Priest 1:
+                Calling: Scout
+            """, _rules);
+
+        priest.Sheet["Stealth"].Should().Be(2);
+        Open(priest).Should().Equal("Priest 1: Prayers");
+    }
+
+    [TestCase("", "character, line 1: expected one character.")]
+    [TestCase("base: Base\n---\nbase: Base", "character, line 1: expected one character.")]
+    [TestCase("layers: [Priest 1]", "character, line 1: 'base' is missing.")]
+    [TestCase("base: Bse", "character, line 1: 'Bse' is no layer.")]
+    [TestCase("base: Base\nvalue: 1", "character, line 2: unknown key 'value'; expected one of: base, values, layers, picks.")]
+    [TestCase("base: Base\nvalues:\n  Wisdom: high", "character, line 3: expected a number here.")]
+    [TestCase("base: Base\nvalues:\n  Wisdom: NaN", "character, line 3: expected a number here.")]
+    [TestCase("base: Base\nlayers:\n  - Priset 1", "character, line 3: 'Priset 1' is no layer.")]
+    [TestCase("base: Base\nlayers: [Priest 1]\npicks:\n  Priest 1:\n    Calling: Scuot",
+        "character, line 5: 'Scuot' is no layer.")]
+    [TestCase("base: Base\nlayers: [Priest 1]\npicks:\n  Priest 1:\n    Calling: Bless",
+        "character, line 5: Priest 1 does not offer 'Bless' for Calling.")]
+    [TestCase("base: Base\nlayers: [Priest 1]\npicks:\n  Priest 1:\n    Prayers: [Bless, Bless]",
+        "character, line 5: 'Bless' can be picked only once for Prayers of Priest 1.")]
+    [TestCase("base: Base\nlayers: [Priest 1]\npicks:\n  Priest 2:\n    Prayers: Bless",
+        "character, line 5: no layer of the character asks for Prayers of Priest 2.")]
+    public void MistakeInACharacterFileIsReportedWithItsLine(string text, string problem)
+    {
+        var reading = () => CharacterFile.Read(text, _rules);
+
+        reading.Should().Throw<RuleFileException>().WithMessage(problem);
+    }
+
+    [Test]
+    public void PickThatLeadsBackToTheLayerThatAskedIsRefused()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            ---
+            name: Mirror
+            choose:
+              Reflection:
+                pick: 1
+                from: Mirror
+            """);
+
+        var reading = () => CharacterFile.Read("""
+            base: Base
+            layers:
+              - Mirror
+            picks:
+              Mirror:
+                Reflection: Mirror
+            """, rules);
+
+        reading.Should().Throw<RuleFileException>()
+            .WithMessage("character, line 6: Mirror cannot pick 'Mirror' for Reflection: it leads back to Mirror.");
+    }
+
+    private static string[] Lines(string text) => text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
+
+    private static Dictionary<string, double> Numbers(Character character) =>
+        character.Sheet.Values.ToDictionary(value => value, value => character.Sheet[value]);
+
+    private static IEnumerable<string> Open(Character character) =>
+        character.OpenChoices.Select(choice => $"{choice.Source}: {choice.Name}");
+}

@@ -1,6 +1,5 @@
 using System.Globalization;
 using MyRpg.Core;
-using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
 namespace MyRpg.Rules;
@@ -14,34 +13,16 @@ namespace MyRpg.Rules;
 /// </code>
 /// Everything a rule file can say is described in docs/rule-files.md.
 /// </summary>
-internal class RuleFile
+internal class RuleFile : YamlFile
 {
-    private readonly string _file;
-
-    private RuleFile(string file)
+    private RuleFile(string file) : base(file)
     {
-        _file = file;
     }
 
     public static IReadOnlyList<Layer> Read(string yaml, string file)
     {
         var reader = new RuleFile(file);
         return reader.Documents(yaml).SelectMany(reader.Layers).ToList();
-    }
-
-    private IEnumerable<YamlNode> Documents(string yaml)
-    {
-        var stream = new YamlStream();
-        try
-        {
-            stream.Load(new StringReader(yaml));
-        }
-        catch (YamlException problem)
-        {
-            throw new RuleFileException(_file, problem.Start.Line, problem.Message);
-        }
-
-        return stream.Documents.Select(document => document.RootNode);
     }
 
     private IEnumerable<Layer> Layers(YamlNode document)
@@ -172,23 +153,6 @@ internal class RuleFile
         }
     }
 
-    private YamlMappingNode Mapping(YamlNode node, params string[] allowedKeys)
-    {
-        var mapping = Mapping(node);
-
-        var unknown = mapping.Children.Keys.FirstOrDefault(key => !allowedKeys.Contains(Text(key)));
-        if (unknown != null)
-            throw Problem(unknown, $"unknown key '{Text(unknown)}'; expected one of: {string.Join(", ", allowedKeys)}.");
-
-        return mapping;
-    }
-
-    private YamlMappingNode Mapping(YamlNode node) =>
-        node as YamlMappingNode ?? throw Problem(node, "expected 'name: value' lines here.");
-
-    private YamlNode Required(YamlMappingNode mapping, string key) =>
-        mapping.Children.TryGetValue(key, out var node) ? node : throw Problem(mapping, $"'{key}' is missing.");
-
     private bool TrueOrFalse(YamlNode node) =>
         bool.TryParse(Text(node), out var answer) ? answer : throw Problem(node, "expected true or false here.");
 
@@ -196,9 +160,4 @@ internal class RuleFile
         int.TryParse(Text(node), out var count) && count >= 1
             ? count
             : throw Problem(node, $"{what} must be a number, starting from 1.");
-
-    private string Text(YamlNode node) =>
-        node is YamlScalarNode { Value: { Length: > 0 } text } ? text : throw Problem(node, "expected a value here.");
-
-    private RuleFileException Problem(YamlNode node, string problem) => new(_file, node.Start.Line, problem);
 }

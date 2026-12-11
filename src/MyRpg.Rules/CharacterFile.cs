@@ -1,0 +1,174 @@
+using System.Globalization;
+using MyRpg.Core;
+using YamlDotNet.RepresentationModel;
+using YamlDotNet.Serialization;
+
+namespace MyRpg.Rules;
+
+/// <summary>
+/// A character as text, to keep in a file: what the player decided, and nothing the rules work out.
+/// <code>
+/// base: Base
+/// values:
+///   Strength: 16
+/// layers:
+///   - Dwarf
+///   - Fighter 1
+/// picks:
+///   Dwarf:
+///     Subrace: Hill Dwarf
+///   Fighter 1:
+///     Fighting Style: Defense Fighting Style
+/// </code>
+/// See docs/rule-files.md, "Character files".
+/// </summary>
+public static class CharacterFile
+{
+    // The words of a character file.
+    private const string Base = "base";
+    private const string Values = "values";
+    private const string Layers = "layers";
+    private const string Picks = "picks";
+
+    // What a mistake names as its file: the text does not say where it was kept.
+    private const string NoFile = "character";
+
+    /// <summary>Writes what the player decided: the base layer, the numbers, the layers and the picks.</summary>
+    public static string Write(Character character)
+    {
+        var file = new OrderedDictionary<string, object> { [Base] = character.BaseLayer.Name };
+
+        if (character.Entered.Count > 0)
+            file[Values] = character.Entered;
+
+        if (character.Layers.Count > 0)
+            file[Layers] = character.Layers.Select(layer => layer.Name).ToList();
+
+        var picks = PicksByLayer(character);
+        if (picks.Count > 0)
+            file[Picks] = picks;
+
+        return new SerializerBuilder().WithIndentedSequences().Build().Serialize(file);
+    }
+
+    /// <summary>
+    /// Reads a character back, with the layers of the rulebook. A name the rulebook does not have
+    /// and a pick its choice can never take are mistakes, reported with their line.
+    /// An answer that no longer fits is read as it is: <see cref="Character.OpenChoices"/> says so.
+    /// </summary>
+    public static Character Read(string yaml, Rulebook rules) => new Reader(rules).Read(yaml);
+
+    // The picks of each choice, by the layer that asks and then by the name of the choice.
+    // ponytail: only the choices the character's layers ask now are written; an answer kept for a layer
+    // that was taken off is not. Let Character list every answer it keeps if a game needs those saved.
+    private static OrderedDictionary<string, OrderedDictionary<string, object>> PicksByLayer(Character character)
+    {
+        var byLayer = new OrderedDictionary<string, OrderedDictionary<string, object>>();
+
+        foreach (var choice in character.Choices)
+        {
+            var picks = character.Picks(choice).Select(pick => pick.Name).ToList();
+            if (picks.Count == 0)
+                continue;
+
+            if (!byLayer.ContainsKey(choice.Source))
+                byLayer[choice.Source] = new OrderedDictionary<string, object>();
+
+            byLayer[choice.Source][choice.Name] = picks.Count == 1 ? picks[0] : picks;
+        }
+
+        return byLayer;
+    }
+
+    private class Reader : YamlFile
+    {
+        private readonly Rulebook _rules;
+
+        public Reader(Rulebook rules) : base(NoFile)
+        {
+            _rules = rules;
+        }
+
+        public Character Read(string yaml)
+        {
+            var documents = Documents(yaml).ToList();
+            if (documents.Count != 1)
+                throw new RuleFileException(NoFile, 1, "expected one character.");
+
+            var file = Mapping(documents[0], Base, Values, Layers, Picks);
+            var character = new Character(Layer(Required(file, Base)));
+
+            if (file.Children.TryGetValue(Values, out var values))
+                foreach (var (value, amount) in Mapping(values).Children)
+                    character.Set(Text(value), Number(amount));
+
+            if (file.Children.TryGetValue(Layers, out var layers))
+                foreach (var layer in Items(layers))
+                    character.Add(Layer(layer));
+
+            if (file.Children.TryGetValue(Picks, out var picks))
+                Restore(character, Answers(picks));
+
+            return character;
+        }
+
+        private List<Answer> Answers(YamlNode picks) =>
+            Mapping(picks).Children
+                .SelectMany(
+                    layer => Mapping(layer.Value).Children,
+                    (layer, choice) => new Answer(Text(layer.Key), Text(choice.Key), choice.Value))
+                .ToList();
+
+        // A picked layer can ask a choice of its own, so an answer waits until its question is on the character.
+        private void Restore(Character character, List<Answer> waiting)
+        {
+            while (waiting.Count > 0)
+            {
+                var questions = character.Choices.ToList();
+                var ready = waiting.Where(answer => questions.Any(answer.Answers)).ToList();
+
+                if (ready.Count == 0)
+                    throw Problem(
+                        waiting[0].Picks,
+                        $"no layer of the character asks for {waiting[0].Name} of {waiting[0].Source}.");
+
+                foreach (var answer in ready)
+                    Restore(character, questions.First(answer.Answers), answer.Picks);
+
+                waiting = waiting.Except(ready).ToList();
+            }
+        }
+
+        private void Restore(Character character, Choice choice, YamlNode picks)
+        {
+            var layers = Items(picks).Select(Layer).ToArray();
+
+            try
+            {
+                character.Restore(choice, layers);
+            }
+            catch (ArgumentException problem)
+            {
+                throw Problem(picks, problem.Message);
+            }
+        }
+
+        private Layer Layer(YamlNode name) =>
+            _rules.Find(Text(name)) ?? throw Problem(name, $"'{Text(name)}' is no layer.");
+
+        private double Number(YamlNode node) =>
+            double.TryParse(Text(node), NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            && double.IsFinite(number)
+                ? number
+                : throw Problem(node, "expected a number here.");
+
+        // One name, or a list of names.
+        private static IEnumerable<YamlNode> Items(YamlNode node) =>
+            node is YamlSequenceNode list ? list.Children : [node];
+
+        private record Answer(string Source, string Name, YamlNode Picks)
+        {
+            public bool Answers(Choice choice) => choice.Source == Source && choice.Name == Name;
+        }
+    }
+}

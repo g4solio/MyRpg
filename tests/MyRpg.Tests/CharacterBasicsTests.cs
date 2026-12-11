@@ -126,6 +126,16 @@ public class CharacterBasicsTests
         _character.Sheet["AC"].Should().Be(10, "9 + Paladin");
     }
 
+    [TestCase(double.NaN)]
+    [TestCase(double.PositiveInfinity)]
+    [TestCase(double.NegativeInfinity)]
+    public void NumberTypedInMustBeFinite(double amount)
+    {
+        var typing = () => _character.Set("Dexterity", amount);
+
+        typing.Should().Throw<ArgumentException>().WithMessage("'Dexterity' needs a finite number.");
+    }
+
     [Test]
     public void LayerCanBeTakenOff()
     {

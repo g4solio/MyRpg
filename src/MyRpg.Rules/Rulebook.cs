@@ -33,10 +33,11 @@ public class Rulebook
     public IEnumerable<Layer> Options(Choice choice) => _layers.Values.Where(choice.Allows);
 
     public Layer Layer(string name) =>
-        _layers.TryGetValue(name, out var layer)
-            ? layer
-            : throw new KeyNotFoundException(
-                $"No layer named '{name}'. Known layers: {string.Join(", ", _layers.Keys)}.");
+        Find(name) ?? throw new KeyNotFoundException(
+            $"No layer named '{name}'. Known layers: {string.Join(", ", _layers.Keys)}.");
+
+    // For a reader that says itself where an unknown name is written.
+    internal Layer? Find(string name) => _layers.GetValueOrDefault(name);
 
     // A layer can name layers of another file, so this waits until every file is read.
     private void RefuseUnknownNames()

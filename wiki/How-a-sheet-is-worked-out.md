@@ -7,7 +7,8 @@ This page follows that work step by step:
   the decisions  -->  a stack of layers  -->  passes, until nothing changes  -->  the sheet  -->  the checks
 ```
 
-The example is the courier game of [[Your first rule file|Your-first-rule-file]]. These are the layers it uses here:
+The example is the courier game of [[Your first rule file|Your-first-rule-file]], whose rule files are in the repository:
+[rules/couriers](https://github.com/g4solio/MyRpg/tree/main/rules/couriers). These are the layers it uses here:
 
 | Layer | What it does |
 |---|---|

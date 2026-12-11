@@ -58,6 +58,7 @@ and say with checks what the rules ask of the character. A class is written leve
 | [src/MyRpg.Core](src/MyRpg.Core) | The engine: characters, layers, and the sheet worked out from them. No dependencies. |
 | [src/MyRpg.Rules](src/MyRpg.Rules) | Reads rule files into layers, and writes and reads a character as a file, with YamlDotNet and NCalc. |
 | [rules/dnd5e](rules/dnd5e) | The one rulebook written so far: parts of D&D 5e from the SRD. Its [README](rules/dnd5e/README.md) says what it holds and what it does not model yet. |
+| [rules/couriers](rules/couriers) | A second, tiny rulebook: the courier game of the wiki tutorial, with no classes, no levels and no ability modifiers. Its [README](rules/couriers/README.md) says what it holds. |
 | [tests/MyRpg.Tests](tests/MyRpg.Tests) | The tests of the engine, and of the D&D rules as they ship. |
 
 There is no application yet: the engine is used from C# and from the tests.

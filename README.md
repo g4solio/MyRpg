@@ -56,7 +56,7 @@ and say with checks what the rules ask of the character. A class is written leve
 | Folder | What it holds |
 |---|---|
 | [src/MyRpg.Core](src/MyRpg.Core) | The engine: characters, layers, and the sheet worked out from them. No dependencies. |
-| [src/MyRpg.Rules](src/MyRpg.Rules) | Reads rule files into layers, with YamlDotNet and NCalc. |
+| [src/MyRpg.Rules](src/MyRpg.Rules) | Reads rule files into layers, and writes and reads a character as a file, with YamlDotNet and NCalc. |
 | [rules/dnd5e](rules/dnd5e) | The one rulebook written so far: parts of D&D 5e from the SRD. Its [README](rules/dnd5e/README.md) says what it holds and what it does not model yet. |
 | [tests/MyRpg.Tests](tests/MyRpg.Tests) | The tests of the engine, and of the D&D rules as they ship. |
 
@@ -83,6 +83,13 @@ var ac = monk.Sheet["AC"];                    // 15
 var steps = monk.Sheet.Explain("ArmorBase");  // Base: at least 13, Monk 1: at least 15
 ```
 
+A character is kept as what the player decided, and read back with a rulebook:
+
+```csharp
+File.WriteAllText("monk.yml", CharacterFile.Write(monk));
+var again = CharacterFile.Read(File.ReadAllText("monk.yml"), rules);
+```
+
 ## Build and test
 With the .NET 10 SDK:
 
@@ -91,6 +98,6 @@ dotnet test
 ```
 
 ## Documentation
-- [Rule files](docs/rule-files.md): the ideas, and every word a rule file can use.
+- [Rule files](docs/rule-files.md): the ideas, every word a rule file can use, and the file a character is kept in.
 - [D&D 5e rules](rules/dnd5e/README.md): what the one rulebook holds.
 - The wiki is not published yet. Its first pages are drafted in [wiki](wiki), and the [wiki plan](docs/wiki-plan.md) says what comes next.

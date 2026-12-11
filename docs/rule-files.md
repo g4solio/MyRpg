@@ -19,11 +19,15 @@ The rules of a game are plain YAML files. This page holds the ideas behind them 
 
 Everything else in a rule file is a name the author picks: of a layer, a value, a feature, a check, a choice or a group.
 
+A saved character is a file too, with four words of its own: `base`, `values`, `layers` and `picks`.
+See [Character files](#character-files).
+
 ## The idea
 
 ### A character keeps only decisions
 
 A character keeps what the player decided: the numbers they typed in, the layers they took and the choices they made.
+A [character file](#character-files) holds exactly that.
 A **layer** is anything a character can have: a race, a class level, a feat, an item.
 Each layer says what it does to the sheet. A layer can be taken off again: an armor is a layer only while it is worn.
 
@@ -564,10 +568,58 @@ checks:
 - `#` starts a comment, at the start of a line or after a space.
 - A layer can name layers of any other file.
 
+## Character files
+
+A character can be kept in a file. The file holds what the player decided, and no number the rules work out:
+
+```yaml
+base: Base
+values:
+  Strength: 16
+  Dexterity: 12
+layers:
+  - Fighter 1
+  - Fighter 2
+  - Fighter 3
+  - Fighter 4
+  - Hill Dwarf
+  - Chain Mail
+picks:
+  Base:
+    First Class: Fighter as first class
+  Fighter 1:
+    Fighting Style: Defense Fighting Style
+  Fighter 3:
+    Martial Archetype: Champion
+  Fighter 4:
+    Ability Score Improvement:
+      - Strength +1
+      - Strength +1
+```
+
+| Keyword | What it holds |
+|---|---|
+| `base` | The name of the base layer. Always written. |
+| `values` | The numbers the player typed in, by the name of the value. |
+| `layers` | The layers the character got, in the order it got them. A layer it has twice is written twice. |
+| `picks` | The answers to choices: the layer that asks, then the name of the choice, then the layer picked or a list of them. |
+
+The sheet is not in the file. Reading the file works the sheet out again, with the rules as they are then:
+change a rule, and every saved character follows.
+
+- The layer that asks is written as its choices name it: `Fighter 1`, or `Champion with Fighter 10` for a part.
+- The answers can come in any order. The answer to a choice of a picked layer waits for the pick that brings the choice.
+- An answer that no longer fits is read as it is, and its choice is open.
+  So a character saved right after a new level, before the player answered again, still loads.
+- A name the rulebook does not have, an answer to a choice no layer of the character asks,
+  and a pick its choice can never take are mistakes: see [Mistakes](#mistakes).
+- An answer kept for a layer that was taken off is not written.
+- A character file is not a rule file. Keep it out of the rulebook folder, where every `.yml` file is read as rules.
+
 ## Mistakes
 
-A mistake is reported as soon as the engine can see it: most when the rules are read, the rest when a sheet is worked out
-or the choices of a character are looked at.
+A mistake is reported as soon as the engine can see it: most when the rules are read, the rest when a sheet is worked out,
+the choices of a character are looked at, or a character file is read.
 
 When the rules are read, a mistake in a file names the file, from the rulebook folder, and the line:
 
@@ -611,3 +663,21 @@ When the choices of a character are looked at:
 |---|---|
 | A `pick` formula reads a value no layer gives | `Cleric 1 (Prepared Spells) reads 'WisdmMod', which nothing defines.` |
 | A `pick` formula gives a number that is not whole, or below 0 | `Cleric 1 asks for 0.5 Prepared Spells: the number of picks must be a whole number, starting from 0.` |
+
+When a character file is read, a mistake names `character` and the line:
+
+```
+character, line 9: 'Hil Dwarf' is no layer.
+```
+
+The messages of a rule file for a wrong key, a missing key and a missing value are the same here. These are its own:
+
+| The problem | What the message says after the line |
+|---|---|
+| No character in the text, or more than one | `expected one character.` |
+| A name that is no layer of the rulebook | `'Hil Dwarf' is no layer.` |
+| A value that is not a number | `expected a number here.` |
+| An answer to a choice no layer of the character asks | `no layer of the character asks for Fighting Style of Fighter 3.` |
+| A pick the choice does not offer | `Fighter 1 does not offer 'Chain Mail' for Fighting Style.` |
+| A layer that does not stack, twice in one answer | `'Defense Fighting Style' can be picked only once for Fighting Style of Fighter 1.` |
+| A pick that leads back to the layer that asked | `Mirror cannot pick 'Mirror' for Reflection: it leads back to Mirror.` |

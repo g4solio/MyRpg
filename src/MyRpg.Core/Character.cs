@@ -11,7 +11,6 @@ public class Character
     /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
     public const string Player = "Player";
 
-    private readonly Layer _baseLayer;
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
     private readonly Dictionary<(string Source, string Name), IReadOnlyList<Layer>> _picks = new();
@@ -20,8 +19,17 @@ public class Character
     /// <summary>A character with nothing but the base layer, which says where every value starts.</summary>
     public Character(Layer baseLayer)
     {
-        _baseLayer = baseLayer;
+        BaseLayer = baseLayer;
     }
+
+    /// <summary>The layer that says where every value starts.</summary>
+    public Layer BaseLayer { get; }
+
+    /// <summary>The numbers the player typed in, in the order each one was first typed.</summary>
+    public IReadOnlyDictionary<string, double> Entered => _entered;
+
+    /// <summary>The layers the character got with <see cref="Add"/>, in that order.</summary>
+    public IReadOnlyList<Layer> Layers => _layers;
 
     public Sheet Sheet => _sheet ??= SheetEngine.Settle(Stack().ToList());
 
@@ -89,50 +97,66 @@ public class Character
     public void Choose(Choice choice, params Layer[] picks)
     {
         var asked = Asked(choice);
-        RefuseWrongAnswer(asked, picks);
-
-        _picks[KeyOf(asked)] = picks.ToList();
-        _sheet = null;
+        RefuseAnswerThatDoesNotFit(asked, picks);
+        Keep(asked, picks);
     }
+
+    /// <summary>
+    /// Puts back an answer the player gave before, as a saved character holds it.
+    /// Unlike <see cref="Choose"/>, it takes an answer that no longer fits the character as it is now,
+    /// with another number of picks or a layer another choice holds too: <see cref="OpenChoices"/> says so.
+    /// </summary>
+    public void Restore(Choice choice, params Layer[] picks) => Keep(Asked(choice), picks);
+
+    /// <summary>The layers picked for the choice so far.</summary>
+    public IEnumerable<Layer> Picks(Choice choice) => _picks.GetValueOrDefault(KeyOf(choice), []);
 
     // The question that counts is the one the character's layers ask, not the copy the caller holds.
     private Choice Asked(Choice choice) =>
         Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
         ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
 
-    // What Choose refuses, in the order it looks. See docs/rule-files.md, "Choices".
+    // What Choose refuses and Restore takes: an answer that does not fit the character as it is now.
+    // AnswerFits asks the same of an answer the character already keeps.
     // ponytail: the answer is judged on the character as it is, with the earlier answer in place:
     // a pick that changes the count of its own choice opens the choice again, and the choices of the layers
     // the answer replaces still hold their picks. Judge it with the new answer in place if a rule needs that.
-    private void RefuseWrongAnswer(Choice asked, Layer[] picks)
+    private void RefuseAnswerThatDoesNotFit(Choice asked, Layer[] picks)
     {
         var count = PicksAsked(asked);
         if (picks.Length != count)
             throw new ArgumentException($"{asked.Source} asks for {count} {asked.Name}, not {picks.Length}.");
 
-        var notOffered = picks.FirstOrDefault(pick => !asked.Allows(pick));
-        if (notOffered != null)
-            throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
-
-        // A layer that stacks can be picked as many times as the choice has picks; any other only once,
-        // and for only one of the choices the character's layers ask.
-        var moreThanOnce = picks.Where(pick => !pick.Stacks).GroupBy(pick => pick.Name)
-            .FirstOrDefault(same => same.Count() > 1);
-        if (moreThanOnce != null)
-            throw new ArgumentException(
-                $"'{moreThanOnce.Key}' can be picked only once for {asked.Name} of {asked.Source}.");
-
+        // A layer that does not stack goes to only one of the choices the character's layers ask.
         foreach (var pick in picks.Where(pick => !pick.Stacks))
         {
             var holder = OtherChoiceHolding(pick, asked);
             if (holder != null)
                 throw new ArgumentException($"'{pick.Name}' is already picked for {holder.Name} of {holder.Source}.");
         }
+    }
+
+    // Keeps the answer, unless it is one the choice can never take. See docs/rule-files.md, "Choices".
+    private void Keep(Choice asked, Layer[] picks)
+    {
+        var notOffered = picks.FirstOrDefault(pick => !asked.Allows(pick));
+        if (notOffered != null)
+            throw new ArgumentException($"{asked.Source} does not offer '{notOffered.Name}' for {asked.Name}.");
+
+        // A layer that stacks can be picked as many times as the choice has picks; any other only once.
+        var moreThanOnce = picks.Where(pick => !pick.Stacks).GroupBy(pick => pick.Name)
+            .FirstOrDefault(same => same.Count() > 1);
+        if (moreThanOnce != null)
+            throw new ArgumentException(
+                $"'{moreThanOnce.Key}' can be picked only once for {asked.Name} of {asked.Source}.");
 
         var loop = picks.FirstOrDefault(pick => LeadsTo(pick, asked.Source));
         if (loop != null)
             throw new ArgumentException(
                 $"{asked.Source} cannot pick '{loop.Name}' for {asked.Name}: it leads back to {asked.Source}.");
+
+        _picks[KeyOf(asked)] = picks.ToList();
+        _sheet = null;
     }
 
     // The order of docs/rule-files.md, "The sheet is worked out from the layers".
@@ -140,7 +164,7 @@ public class Character
     {
         // The base layer, the numbers typed in, then the layers as the character got them,
         // each followed by what was picked for it.
-        var layers = new[] { _baseLayer, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
+        var layers = new[] { BaseLayer, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
         var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
 
         // A part joins right after the layer it waits for, with what was picked for its own choices.
@@ -149,7 +173,7 @@ public class Character
         return layers.SelectMany(layer => waiting[layer.Name].SelectMany(WithPicks).Prepend(layer));
     }
 
-    // This ends because Choose keeps no answer that leads back to the layer that asked.
+    // This ends because no answer is kept that leads back to the layer that asked.
     private IEnumerable<Layer> WithPicks(Layer layer) =>
         [layer, .. layer.Choices.SelectMany(Picks).Select(pick => PickedFor(layer, pick)).SelectMany(WithPicks)];
 
@@ -157,8 +181,6 @@ public class Character
 
     private bool LeadsTo(Layer layer, string name) =>
         layer.Name == name || layer.Choices.SelectMany(Picks).Any(pick => LeadsTo(pick, name));
-
-    private IEnumerable<Layer> Picks(Choice choice) => _picks.GetValueOrDefault(KeyOf(choice), []);
 
     // Choose stops a layer that does not stack from going to two choices, but answers are kept for a layer
     // taken off: one can come back holding a layer that was picked for another choice in the meantime.

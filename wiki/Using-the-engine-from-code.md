@@ -1,14 +1,14 @@
 # Using the engine from code
 
 The engine is a C# library. This page shows what a program does with it: load rules, make a character,
-answer its choices and read its sheet. [[Getting started|Getting-started]] sets up a program that references it.
+answer its choices, read its sheet and keep it in a file. [[Getting started|Getting-started]] sets up a program that references it.
 
 ## The two projects
 
 | Project | What it holds | Depends on |
 |---|---|---|
 | `MyRpg.Core` | `Character`, `Layer`, `Sheet`, and the engine that works a sheet out. | nothing |
-| `MyRpg.Rules` | `Rulebook`, which reads rule files into layers. | `MyRpg.Core`, YamlDotNet, NCalc |
+| `MyRpg.Rules` | `Rulebook`, which reads rule files into layers, and `CharacterFile`, which writes and reads a character. | `MyRpg.Core`, YamlDotNet, NCalc |
 
 Each project has the namespace of its name. A program references `MyRpg.Rules`; there is no NuGet package yet.
 
@@ -51,6 +51,9 @@ monk.Remove(rules.Layer("Leather Armor"));
 | `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. |
 | `Add(layer)` | Gives the character a layer: a race, a class level, an item. The same layer can be added more than once. |
 | `Remove(layer)` | Takes off the last layer of that name that `Add` gave. An `ArgumentException` if there is none. |
+| `BaseLayer` | The base layer the character was made with. |
+| `Entered` | The numbers typed in with `Set`, by the name of the value. |
+| `Layers` | The layers `Add` gave, in that order. Picked layers are not among them. |
 
 A picked layer is not taken off with `Remove`: answer its choice again.
 
@@ -70,6 +73,7 @@ monk.Choose(firstClass, rules.Layer("Monk as first class"));
 | `OpenChoices` | The choices to answer: those not answered yet, and those whose answer no longer fits. |
 | `PicksAsked(choice)` | How many layers the choice asks for now. The number can follow the sheet. |
 | `Choose(choice, picks)` | Answers a choice with the layers picked. Choosing again replaces the answer. |
+| `Picks(choice)` | The layers picked for the choice so far. Empty if it was never answered. |
 
 A `Choice` has a `Name`, and a `Source`: the layer that asks it.
 Two layers can ask choices of the same name, like the Ability Score Improvement of Monk 4 and of Monk 8. The `Source` tells them apart.
@@ -103,12 +107,34 @@ foreach (var step in sheet.Explain("ArmorBase"))
 | `sheet.Features` | What the character can do: `Name`, `Description`, and `Source`, the layer that gives it. |
 | `sheet.FailedChecks` | The checks the character does not keep: `Name`, and `Source`, the layer that asks it. |
 
-- The sheet is worked out the first time it is read after a change, and kept until the next `Set`, `Add`, `Remove` or `Choose`.
+- The sheet is worked out the first time it is read after a change, and kept until the next `Set`, `Add`, `Remove`, `Choose` or `Restore`.
 - Working it out throws an `UndefinedValueException` when a rule reads a value no layer gives,
   and a `SheetDidNotSettleException` when it does not settle in 20 passes. Its `StillChanging` names the values.
 - The `Source` of a step of a picked layer names the layer that asked too: `Base: Monk as first class`.
   The `Source` of a feature or of a check is the name of the layer alone.
 - `Character.Player` is the name of the layer of the numbers typed in, as the steps show it: `Player`.
+
+## Save and load a character
+
+```csharp
+File.WriteAllText("monk.yml", CharacterFile.Write(monk));
+
+var again = CharacterFile.Read(File.ReadAllText("monk.yml"), rules);
+```
+
+| Member | What it does |
+|---|---|
+| `CharacterFile.Write(character)` | The character as text: its base layer, the numbers typed in, its layers and its picks. |
+| `CharacterFile.Read(yaml, rules)` | The character back, with the layers of the rulebook. |
+| `character.Restore(choice, picks)` | Puts back a saved answer. Unlike `Choose`, it takes one that no longer fits; `OpenChoices` then lists its choice. |
+
+- The text holds what the player decided and no number of the sheet. The sheet is worked out again after reading,
+  with the rules as they are then.
+- `Read` throws a `RuleFileException` that names `character` and the line: for a name the rulebook does not have,
+  an answer to a choice no layer of the character asks, and a pick its choice can never take.
+- An answer kept for a layer that was taken off is not written.
+- Keep the file out of the rulebook folder: `Rulebook.Load` reads every `.yml` file there as rules.
+- The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#character-files) describes the file.
 
 ## Layers written in C#
 

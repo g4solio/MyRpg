@@ -109,7 +109,9 @@ AC 17
 ```
 
 The program only reads: to change a character, change its file and run again.
-A mistake in a file is printed with the file and the line, and the exit code is 1.
+A mistake is printed as its message alone, with no sheet, and the exit code is 1.
+A mistake in how a file is written names the file and the line; a rule that reads a value nothing gives names its layer.
+[Mistakes](docs/rule-files.md#mistakes) has the messages.
 
 ## Use it from C#
 

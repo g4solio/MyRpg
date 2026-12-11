@@ -147,7 +147,7 @@ and wants to answer with a message and not a stack trace, meets all of these:
 
 | Exception | Thrown by | For |
 |---|---|---|
-| `RuleFileException` | `Rulebook.Load`, `Rulebook.Parse`, `CharacterFile.Read` | A mistake in a file. The message has the file and the line. |
+| `RuleFileException` | `Rulebook.Load`, `Rulebook.Parse`, `CharacterFile.Read` | A mistake in a file, with its line. `Load` names the file, from the rulebook folder. `Parse` names `rules` and `Read` names `character`: they are given text, so the message cannot tell which file it was. |
 | `ArgumentException` | `Rulebook.Load`, `Rulebook.Parse` | Two layers of one name, or a name that leads to no layer. |
 | `IOException`, `UnauthorizedAccessException` | `Rulebook.Load`, and reading the character file | A folder or a file that cannot be opened. |
 | `UndefinedValueException`, `SheetDidNotSettleException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | Rules that read a value no layer gives, or that do not settle. |
@@ -156,7 +156,9 @@ and wants to answer with a message and not a stack trace, meets all of these:
 | `ArgumentException` | `Set`, `Remove`, `Choose`, `Restore` | A change the character refuses. |
 
 - A rule is read when the rules are loaded, but worked out only when the sheet is.
-  So `Load` passing does not mean the sheet will: read `Sheet` and `OpenChoices` inside the same `try`.
+  So `Load` passing does not mean the sheet will: read `Sheet` inside the same `try`.
+- `OpenChoices` is worked out as it is walked, not when it is read. Walk it inside the `try` too,
+  or keep it there as a list: `character.OpenChoices.ToList()`.
 - A formula that can be read but cannot be worked out, like one that calls a function that does not exist,
   throws what NCalc, the formula library, throws, with no file and no layer in its message.
 - The console program catches every exception and prints its message. A program that has more to lose catches these by name.

@@ -109,12 +109,16 @@ Right under the line `picks:`, add:
 
 `Still to choose` is gone, `Athletics` goes from 4 to 6 and `Perception` from 1 to 3.
 
-A mistake in a file is printed with the file and the line, the sheet is not printed, and the exit code is 1.
+A mistake is printed as its message alone: the sheet is not printed, and the exit code is 1.
 With `Athletcs Proficiency` in those lines:
 
 ```
 character, line 24: 'Athletcs Proficiency' is no layer.
 ```
+
+`character` stands for the character file: the engine is given its text, not its name.
+Not every mistake has a line. A rule that reads a value nothing gives is found when the sheet is worked out,
+and its message names the layer and the rule. The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#mistakes) has the messages.
 
 ## Make a program that uses the engine
 

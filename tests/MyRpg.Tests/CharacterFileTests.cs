@@ -112,8 +112,9 @@ public class CharacterFileTests
         var champion = new Character(rules.Layer("Base")).WithFirstClass(rules, "Fighter").WithLevels(rules, "Fighter", 10);
         champion.Set("Strength", 16);
         champion.Set("Dexterity", 12);
-        champion.Add(rules.Layer("Hill Dwarf"));
+        champion.Add(rules.Layer("Dwarf"));
         champion.Add(rules.Layer("Chain Mail"));
+        champion.Choose(champion.ChoiceNamed("Subrace"), rules.Layer("Hill Dwarf"));
         champion.Choose(champion.ChoiceNamed("Fighting Style"), rules.Layer("Defense Fighting Style"));
         champion.Choose(champion.ChoiceNamed("Martial Archetype"), rules.Layer("Champion"));
         champion.Choose(champion.ChoiceNamed("Additional Fighting Style"), rules.Layer("Archery Fighting Style"));

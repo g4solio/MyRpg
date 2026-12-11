@@ -48,7 +48,7 @@ monk.Remove(rules.Layer("Leather Armor"));
 | Member | What it does |
 |---|---|
 | `new Character(baseLayer)` | A character with nothing but the base layer, which says where every value starts. |
-| `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. |
+| `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. An `ArgumentException` for infinity or not-a-number. |
 | `Add(layer)` | Gives the character a layer: a race, a class level, an item. The same layer can be added more than once. |
 | `Remove(layer)` | Takes off the last layer of that name that `Add` gave. An `ArgumentException` if there is none. |
 | `BaseLayer` | The base layer the character was made with. |

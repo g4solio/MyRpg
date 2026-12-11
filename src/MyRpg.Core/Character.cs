@@ -65,6 +65,9 @@ public class Character
     /// <summary>A number the player types in, like an ability score.</summary>
     public void Set(string value, double amount)
     {
+        if (!double.IsFinite(amount))
+            throw new ArgumentException($"'{value}' needs a finite number.");
+
         _entered[value] = amount;
         _sheet = null;
     }

@@ -12,9 +12,11 @@ namespace MyRpg.Rules;
 /// values:
 ///   Strength: 16
 /// layers:
-///   - Hill Dwarf
+///   - Dwarf
 ///   - Fighter 1
 /// picks:
+///   Dwarf:
+///     Subrace: Hill Dwarf
 ///   Fighter 1:
 ///     Fighting Style: Defense Fighting Style
 /// </code>

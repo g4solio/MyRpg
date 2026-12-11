@@ -582,7 +582,7 @@ layers:
   - Fighter 2
   - Fighter 3
   - Fighter 4
-  - Hill Dwarf
+  - Dwarf
   - Chain Mail
 picks:
   Base:
@@ -595,13 +595,15 @@ picks:
     Ability Score Improvement:
       - Strength +1
       - Strength +1
+  Dwarf:
+    Subrace: Hill Dwarf
 ```
 
 | Keyword | What it holds |
 |---|---|
 | `base` | The name of the base layer. Always written. |
 | `values` | The numbers the player typed in, by the name of the value. |
-| `layers` | The layers the character got, in the order it got them. A layer it has twice is written twice. |
+| `layers` | The layers the character got, in the order it got them. A layer it has twice is written twice. A layer picked for a choice is not here: it is under `picks`. |
 | `picks` | The answers to choices: the layer that asks, then the name of the choice, then the layer picked or a list of them. |
 
 The sheet is not in the file. Reading the file works the sheet out again, with the rules as they are then:

@@ -141,6 +141,20 @@ public class RuleFileTests
     }
 
     [Test]
+    public void TwoLayersWithOneNameAreRejected()
+    {
+        var parsing = () => Rulebook.Parse("""
+            name: Monk 1
+            ---
+            name: Monk
+            levels:
+              1:
+            """);
+
+        parsing.Should().Throw<ArgumentException>().WithMessage("Two layers are named 'Monk 1'.");
+    }
+
+    [Test]
     public void UnknownLayerListsTheKnownOnes()
     {
         var rules = TestRulebook.Load();

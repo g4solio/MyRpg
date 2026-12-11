@@ -12,30 +12,22 @@ public class Rulebook
 
     private readonly Dictionary<string, Layer> _layers = new();
 
-    private Rulebook()
+    private Rulebook(IEnumerable<Layer> layers)
     {
+        foreach (var layer in layers)
+            if (!_layers.TryAdd(layer.Name, layer))
+                throw new ArgumentException($"Two layers are named '{layer.Name}'.");
+
+        RefuseUnknownNames();
     }
 
     /// <summary>Reads every .yml file of the folder and of its subfolders.</summary>
-    public static Rulebook Load(string folder)
-    {
-        var rulebook = new Rulebook();
-
-        foreach (var file in Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories))
-            rulebook.Add(RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file)));
-
-        rulebook.CheckNames();
-        return rulebook;
-    }
+    public static Rulebook Load(string folder) =>
+        new(Directory.EnumerateFiles(folder, RuleFiles, SearchOption.AllDirectories)
+            .SelectMany(file => RuleFile.Read(File.ReadAllText(file), Path.GetRelativePath(folder, file))));
 
     /// <summary>Reads rules that are not in a file.</summary>
-    public static Rulebook Parse(string yaml)
-    {
-        var rulebook = new Rulebook();
-        rulebook.Add(RuleFile.Read(yaml, NoFile));
-        rulebook.CheckNames();
-        return rulebook;
-    }
+    public static Rulebook Parse(string yaml) => new(RuleFile.Read(yaml, NoFile));
 
     /// <summary>The layers a choice offers.</summary>
     public IEnumerable<Layer> Options(Choice choice) => _layers.Values.Where(choice.Allows);
@@ -46,15 +38,8 @@ public class Rulebook
             : throw new KeyNotFoundException(
                 $"No layer named '{name}'. Known layers: {string.Join(", ", _layers.Keys)}.");
 
-    private void Add(IEnumerable<Layer> layers)
-    {
-        foreach (var layer in layers)
-            if (!_layers.TryAdd(layer.Name, layer))
-                throw new ArgumentException($"Two layers are named '{layer.Name}'.");
-    }
-
     // A layer can name layers of another file, so this waits until every file is read.
-    private void CheckNames()
+    private void RefuseUnknownNames()
     {
         var known = _layers.Values.SelectMany(layer => layer.Groups.Prepend(layer.Name)).ToHashSet();
 

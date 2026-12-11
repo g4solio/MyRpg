@@ -4,7 +4,7 @@ namespace MyRpg.Core;
 /// One step in the making of a value: which layer asked for it, what it does,
 /// and which values the rule read to decide.
 /// </summary>
-public record Contribution(string Source, Operation Operation, double Amount, IReadOnlyCollection<string> Reads)
+public record Step(string Source, Operation Operation, double Amount, IReadOnlyCollection<string> Reads)
 {
     internal double ApplyTo(double total) => Operation switch
     {

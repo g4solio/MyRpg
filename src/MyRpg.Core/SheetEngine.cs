@@ -54,7 +54,7 @@ public static class SheetEngine
             var reader = new SheetReader(previous);
 
             foreach (var change in rule.Apply(reader))
-                sheet.Add(change.Value, new Contribution(layer.Source, change.Operation, change.Amount, reader.Reads));
+                sheet.Add(change.Value, new Step(layer.Source, change.Operation, change.Amount, reader.Reads));
 
             undefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
         }

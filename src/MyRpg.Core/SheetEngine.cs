@@ -13,28 +13,17 @@ public static class SheetEngine
 
     public static Sheet Settle(IReadOnlyList<Layer> layers)
     {
-        var sheet = new Sheet();
+        // What the rules of the last pass read that nothing defines, then what the checks read.
         var undefinedReads = new List<string>();
+        var sheet = new Sheet();
         var passes = 0;
         IReadOnlyList<string> stillChanging;
 
         do
         {
             var previous = sheet;
-            sheet = new Sheet();
             undefinedReads.Clear();
-
-            foreach (var layer in layers)
-            foreach (var rule in layer.Rules)
-            {
-                var reader = new SheetReader(previous);
-
-                foreach (var change in rule.Apply(reader))
-                    sheet.Add(change.Value, new Contribution(layer.Source, change.Operation, change.Amount, reader.Reads));
-
-                undefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
-            }
-
+            sheet = Pass(layers, previous, undefinedReads);
             stillChanging = sheet.DifferencesWith(previous).ToList();
 
             if (stillChanging.Count > 0 && ++passes == MaxPasses)
@@ -53,7 +42,28 @@ public static class SheetEngine
         return sheet;
     }
 
+    // Every rule reads the sheet of the pass before, and the next sheet is built from the changes they answer.
+    // What a rule reads that nothing defines goes to undefinedReads.
+    private static Sheet Pass(IReadOnlyList<Layer> layers, Sheet previous, List<string> undefinedReads)
+    {
+        var sheet = new Sheet();
+
+        foreach (var layer in layers)
+        foreach (var rule in layer.Rules)
+        {
+            var reader = new SheetReader(previous);
+
+            foreach (var change in rule.Apply(reader))
+                sheet.Add(change.Value, new Contribution(layer.Source, change.Operation, change.Amount, reader.Reads));
+
+            undefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
+        }
+
+        return sheet;
+    }
+
     // Checks come last: they look at the settled numbers and change none of them.
+    // What a check reads that nothing defines goes to undefinedReads too.
     private static IReadOnlyList<Check> FailedChecks(IReadOnlyList<Layer> layers, Sheet sheet, List<string> undefinedReads)
     {
         var failed = new List<Check>();

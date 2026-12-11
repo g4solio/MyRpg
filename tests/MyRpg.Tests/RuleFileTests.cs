@@ -41,6 +41,22 @@ public class RuleFileTests
             .WithMessage("rules, line 3: '10 +' is not a valid formula.");
     }
 
+    [TestCase("0", "rules, line 4: 'pick' must be a number, starting from 1.")]
+    [TestCase("1.5", "rules, line 4: 'pick' must be a number, starting from 1.")]
+    [TestCase("Level +", "rules, line 4: 'Level +' is not a valid formula.")]
+    public void PickIsCheckedWhenTheRulesAreRead(string pick, string problem)
+    {
+        var parsing = () => Rulebook.Parse($"""
+            name: Rogue
+            choose:
+              Skills:
+                pick: {pick}
+                from: Stealth Training
+            """);
+
+        parsing.Should().Throw<RuleFileException>().WithMessage(problem);
+    }
+
     [Test]
     public void ClassCountsItsOwnLevels()
     {

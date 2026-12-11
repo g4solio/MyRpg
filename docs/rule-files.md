@@ -11,9 +11,9 @@ The rules of a game are plain YAML files. This page holds the ideas behind them 
 | [`features`](#features) | a layer, a level, a part | What the character can do, in words. |
 | [`checks`](#checks) | a layer, a level, a part | What the rules ask of the character. |
 | [`choose`](#choices) | a layer, a level, a part | What the player picks. |
-| [`pick`, `from`](#choices) | a choice | How many layers, and out of which. |
+| [`pick`, `from`](#choices) | a choice | How many layers, as a number or a [formula](#how-many-to-pick), and out of which. |
 | [`groups`](#groups) | a layer | The groups a choice can offer the layer by. |
-| [`stacks`](#picking-the-same-layer-more-than-once) | a layer | One choice can pick the layer more than once. |
+| [`stacks`](#picking-the-same-layer-more-than-once) | a layer | The layer can be picked more than once, by one choice or by several. |
 | [`with`](#parts-that-wait-for-another-layer) | a layer | Parts of the layer that wait for another layer. |
 | [`levels`](#classes) | a layer | A class, written level by level. |
 
@@ -253,7 +253,7 @@ This is what the Monk gives as the class a character starts with: see [What only
 
 | Key | What it holds |
 |---|---|
-| `pick` | How many layers to pick. Always written, even when it is 1. |
+| `pick` | How many layers to pick: a number, or a formula. Always written, even when it is 1. |
 | `from` | What is on offer: one name or a list of names. |
 
 A name in `from` is a layer, or a whole group of layers:
@@ -270,7 +270,7 @@ A name in `from` is a layer, or a whole group of layers:
 The picked layers join the character right after the layer that asked.
 In the steps of a value a picked layer is shown with the layer that asked for it: `Monk 4: Dexterity +1`.
 
-- The player must pick exactly as many layers as asked, all on offer, and each only once unless it stacks (see below).
+- The player must pick exactly as many layers as the choice asks now, all on offer, and each only once unless it stacks (see below).
 - A picked layer can ask a choice of its own, like a feat that grants a skill.
 - A pick may not lead back to the layer that asked for it, directly or through the layers it picked.
 - A choice left open stops nothing: the sheet is worked out without it.
@@ -295,6 +295,40 @@ groups: [Wizard Spell, Sorcerer Spell]
 So `from: Skill Proficiency` offers every skill without listing them, and a new layer joins every choice
 that names its group, without touching the layers that ask.
 
+### How many to pick
+
+`pick` can be a formula. It reads the values of the sheet, like any other formula:
+
+```yaml
+name: Cleric
+levels:
+  1:
+    choose:
+      Prepared Spells:
+        pick: max(1, ClericLevel + WisdomMod)
+        from: Cleric Spell
+```
+
+The number follows the sheet. When it grows, with a level or more Wisdom, the choice is open again
+and the player answers it again, with all the picks. The earlier picks stay on the character until then.
+When it drops, the choice is open too, and nothing is lost: if the number comes back, the answer fits again.
+With a Wisdom modifier of 1:
+
+```
+                 Cleric 1   Cleric 2           Cleric 2, answered again
+  asks for       2          3                  3
+  picked         2          2  (they stay)     3
+  open           no         yes                no
+```
+
+- A plain number is checked when the rules are read: it starts from 1.
+- A formula must give a whole number, from 0. The engine does not round and knows no lowest number:
+  those are rules of the game, so the formula says them, with `floor`, `ceiling` or `max`.
+- A choice that asks for 0 is not open.
+- A formula that reads a value no layer gives is an error, like any other formula.
+- The number is read with what the choice has picked so far. A pick that changes the number of its own choice
+  opens the choice again.
+
 ### Picking the same layer more than once
 
 Some options can be taken more than once: twice, or as many times as the choice has picks.
@@ -317,6 +351,20 @@ choose:
     pick: 2
     from: Ability Increase
 ```
+
+A layer that does not stack goes to one choice only. The Champion's second fighting style
+cannot be the one the Fighter took at level 1:
+
+```
+  Fighter 1                  Fighting Style              Defense Fighting Style
+  Champion with Fighter 10   Additional Fighting Style   Defense Fighting Style   refused
+```
+
+- Answering the same choice again is fine: the new answer replaces the old one and lets go of what it held.
+- A layer that stacks can go to as many choices as ask for it.
+- A layer the player adds without picking it, like a second dagger, belongs to no choice.
+- Answers are kept for a layer that is taken off. If one comes back holding a layer that another choice
+  picked in the meantime, both choices are open again, and the player says which one changes.
 
 ## Parts that wait for another layer
 
@@ -518,7 +566,8 @@ checks:
 
 ## Mistakes
 
-A mistake is reported as soon as the engine can see it: most when the rules are read, the rest when a sheet is worked out.
+A mistake is reported as soon as the engine can see it: most when the rules are read, the rest when a sheet is worked out
+or the choices of a character are looked at.
 
 When the rules are read, a mistake in a file names the file, from the rulebook folder, and the line:
 
@@ -536,7 +585,7 @@ base.yml, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.
 | Nothing where a value belongs | `expected a value here.` |
 | `stacks` that is not `true` or `false` | `expected true or false here.` |
 | A level that is not a whole number from 1 | `a level must be a number, starting from 1.` |
-| A `pick` that is not a whole number from 1 | `'pick' must be a number, starting from 1.` |
+| A `pick` written as a number that is not whole, or below 1 | `'pick' must be a number, starting from 1.` |
 | A class with more than `name` and `levels` | `a class has only 'name' and 'levels'; everything else goes inside a level.` |
 | The same key twice in one place | `Duplicate key Strength` |
 | YAML that cannot be read | What the YAML reader says. |
@@ -555,3 +604,10 @@ When a sheet is worked out:
 |---|---|
 | A rule or a check reads a value no layer gives | `Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.` |
 | The sheet does not stop changing | `The sheet did not settle after 20 passes. Still changing: HP. A rule probably adds back a value it reads.` |
+
+When the choices of a character are looked at:
+
+| The problem | What the message says |
+|---|---|
+| A `pick` formula reads a value no layer gives | `Cleric 1 (Prepared Spells) reads 'WisdmMod', which nothing defines.` |
+| A `pick` formula gives a number that is not whole, or below 0 | `Cleric 1 asks for 0.5 Prepared Spells: the number of picks must be a whole number, starting from 0.` |

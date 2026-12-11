@@ -67,7 +67,8 @@ monk.Choose(firstClass, rules.Layer("Monk as first class"));
 | Member | What it does |
 |---|---|
 | `Choices` | Every choice the layers of the character ask, answered or not. |
-| `OpenChoices` | The choices not answered yet. |
+| `OpenChoices` | The choices to answer: those not answered yet, and those whose answer no longer fits. |
+| `PicksAsked(choice)` | How many layers the choice asks for now. The number can follow the sheet. |
 | `Choose(choice, picks)` | Answers a choice with the layers picked. Choosing again replaces the answer. |
 
 A `Choice` has a `Name`, and a `Source`: the layer that asks it.
@@ -75,7 +76,11 @@ Two layers can ask choices of the same name, like the Ability Score Improvement 
 
 - `Choose` refuses with an `ArgumentException` a choice no layer of the character asks, the wrong number of picks,
   a layer the choice does not offer, the same layer twice unless it stacks,
+  a layer that does not stack and that another choice already holds,
   and a pick that leads back to the layer that asked.
+- An answer no longer fits when the choice asks for another number of picks now,
+  or when another choice holds one of its layers too. Its picks stay on the sheet until the player answers again.
+- `OpenChoices`, `PicksAsked` and `Choose` work out the sheet first, so a mistake in the rules shows there too.
 - An answer is kept when the layer that asked is taken off, and counts again if the layer comes back.
 - A choice left open stops nothing: the sheet is worked out without it.
 

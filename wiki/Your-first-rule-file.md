@@ -227,7 +227,7 @@ Grit:
   Player: Add 3
 ```
 
-- `pick` says how many layers to pick, and `from` what is on offer: a group, or the names of layers.
+- `pick` says how many layers to pick, as a number or a formula, and `from` what is on offer: a group, or the names of layers.
 - A third homeland joins the choice by naming the group in its own file. The base layer does not change.
 - A picked layer comes right after the layer that asked for it, here even before `Player`,
   and its steps say who asked: `Base: Hill Folk`.

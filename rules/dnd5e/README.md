@@ -56,7 +56,6 @@ available at https://creativecommons.org/licenses/by/4.0/legalcode.
 ## Not modelled yet
 - The rest of the SRD: the other races and classes, backgrounds, feats and spells.
 - Proficiencies that are not numbers: weapons, armor, tools, instruments and languages are only described in words.
-- Picking the same fighting style for two choices: nothing stops the Champion from taking the style it already has.
 - Fighting styles other than Defense: their bonus is on attack and damage rolls, which are not on the sheet.
 - Weapons and the rest of the equipment: attack and damage rolls are not on the sheet.
 - Things carried but not worn: only what is worn is a layer of the character.

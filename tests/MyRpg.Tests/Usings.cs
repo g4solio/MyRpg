@@ -16,6 +16,13 @@ public static class TestRulebook
 
 public static class TestCharacters
 {
+    /// <summary>Answers what the D&amp;D base rules ask: the class the character starts with.</summary>
+    public static Character WithFirstClass(this Character character, Rulebook rules, string className)
+    {
+        character.Choose(character.ChoiceNamed("First Class"), rules.Layer($"{className} as first class"));
+        return character;
+    }
+
     /// <summary>Adds the levels of a class, from the first to the one given.</summary>
     public static Character WithLevels(this Character character, Rulebook rules, string className, int upTo)
     {

@@ -21,7 +21,7 @@ public class DwarfTests
     public void HillDwarf()
     {
         var rules = TestRulebook.Dnd5e();
-        var dwarf = new Character(rules.Layer("Base")).WithLevels(rules, "Fighter", 3);
+        var dwarf = new Character(rules.Layer("Base")).WithFirstClass(rules, "Fighter").WithLevels(rules, "Fighter", 3);
         dwarf.Set("Constitution", 14);
         dwarf.Set("Wisdom", 12);
         dwarf.Add(rules.Layer("Dwarf"));

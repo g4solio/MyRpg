@@ -192,6 +192,6 @@ public class MonkTests
     private static Character Monk(int level)
     {
         var rules = TestRulebook.Dnd5e();
-        return new Character(rules.Layer("Base")).WithLevels(rules, "Monk", level);
+        return new Character(rules.Layer("Base")).WithFirstClass(rules, "Monk").WithLevels(rules, "Monk", level);
     }
 }

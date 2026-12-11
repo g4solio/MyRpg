@@ -1,0 +1,133 @@
+using System.Globalization;
+using MyRpg.Core;
+using MyRpg.Rules;
+
+namespace MyRpg.Cli;
+
+/// <summary>
+/// The console program. It prints the sheet of a character kept in a file,
+/// or the steps behind the values named after the file:
+/// <code>
+/// myrpg rules/dnd5e characters/dnd5e/fighter.yml
+/// myrpg rules/dnd5e characters/dnd5e/fighter.yml AC Strength
+/// </code>
+/// </summary>
+public static class Program
+{
+    private const string Usage = "Usage: myrpg <rulebook folder> <character file> [value ...]";
+
+    public static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+
+    /// <summary>
+    /// Does what the arguments ask and returns the exit code: 0, or 1 once it has written
+    /// to <paramref name="errors"/> what is wrong. Nothing is printed of a sheet that has a mistake.
+    /// </summary>
+    public static int Run(string[] args, TextWriter output, TextWriter errors)
+    {
+        if (args.Length < 2)
+        {
+            errors.WriteLine(Usage);
+            return 1;
+        }
+
+        try
+        {
+            var rules = Rulebook.Load(args[0]);
+            var character = CharacterFile.Read(File.ReadAllText(args[1]), rules);
+            var values = args.Skip(2).ToList();
+
+            var sections = values.Count == 0
+                ? SheetOf(character, rules)
+                : values.Select(value => StepsOf(character.Sheet, value)).ToList();
+
+            Print(output, sections);
+            return 0;
+        }
+        // A mistake in a file comes as many kinds of exception: the engine throws three of its own and three
+        // of .NET, a file that cannot be opened throws others, and a formula that fails lets through
+        // what its library throws.
+        // ponytail: so every exception is printed as its message, a fault of this program too, which loses
+        // its stack trace. Catch only the engine's exception once it has one for every mistake in a file.
+        catch (Exception problem)
+        {
+            errors.WriteLine(problem.Message);
+            return 1;
+        }
+    }
+
+    /// <summary>A title, and the lines printed under it.</summary>
+    private record Section(string Title, IReadOnlyList<string> Lines);
+
+    private static List<Section> SheetOf(Character character, Rulebook rules)
+    {
+        var sheet = character.Sheet;
+
+        return
+        [
+            new("Values", Columns(sheet.Values.Select(value => new[] { value, Text(sheet[value]) }))),
+            new("Features", sheet.Features.SelectMany(Lines).ToList()),
+            new("Still to choose", character.OpenChoices.SelectMany(choice => Lines(choice, character, rules)).ToList()),
+            new("Checks that fail", sheet.FailedChecks.Select(check => $"{check.Name} ({check.Source})").ToList()),
+        ];
+    }
+
+    private static Section StepsOf(Sheet sheet, string value) =>
+        new($"{value} {Text(sheet[value])}", Columns(sheet.Explain(value).Select(Cells)));
+
+    private static string[] Lines(Feature feature) =>
+        [$"{feature.Name} ({feature.Source})", $"  {feature.Description}"];
+
+    // The picks of an answer that no longer fits are still on the sheet, so the line says them.
+    private static IEnumerable<string> Lines(Choice choice, Character character, Rulebook rules)
+    {
+        var picked = character.Picks(choice).Select(pick => pick.Name).ToList();
+        var now = picked.Count == 0 ? "" : $" (now: {string.Join(", ", picked)})";
+
+        return rules.Options(choice)
+            .Select(option => $"  {option.Name}")
+            .Prepend($"{choice.Name}, for {choice.Source}{now}: pick {character.PicksAsked(choice)} of");
+    }
+
+    private static string[] Cells(Step step) =>
+    [
+        step.Source,
+        $"{Words(step.Operation)} {Text(step.Amount)}",
+        step.Reads.Count == 0 ? "" : $"reads {string.Join(", ", step.Reads)}",
+    ];
+
+    private static string Words(Operation operation) => operation switch
+    {
+        Operation.Add => "add",
+        Operation.AtLeast => "at least",
+        Operation.AtMost => "at most",
+        _ => operation.ToString(),
+    };
+
+    // A number is printed the same on every machine: 1.5, with a point.
+    private static string Text(double number) => number.ToString(CultureInfo.InvariantCulture);
+
+    // Lines up the rows of a table: every cell is as wide as the widest of its column.
+    private static List<string> Columns(IEnumerable<string[]> rows)
+    {
+        var table = rows.ToList();
+        if (table.Count == 0)
+            return [];
+
+        var widths = table[0].Select((_, column) => table.Max(row => row[column].Length)).ToList();
+
+        return table
+            .Select(row => string.Join("  ", row.Select((cell, column) => cell.PadRight(widths[column]))).TrimEnd())
+            .ToList();
+    }
+
+    // A section with no line is left out. A blank line parts two sections.
+    private static void Print(TextWriter output, IEnumerable<Section> sections)
+    {
+        var blocks = sections
+            .Where(section => section.Lines.Count > 0)
+            .Select(section => section.Lines.Select(line => $"  {line}").Prepend(section.Title))
+            .Select(lines => string.Join(Environment.NewLine, lines));
+
+        output.WriteLine(string.Join(Environment.NewLine + Environment.NewLine, blocks));
+    }
+}

@@ -1,6 +1,7 @@
 # Getting started
 
-This page gets the engine running on your machine, and works out a first sheet from the D&D rules of the repository.
+This page gets the engine running on your machine. It prints a first sheet from the D&D rules of the repository
+with the console program, then works one out from a program of your own.
 You need git and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ## Get the code and run the tests
@@ -14,7 +15,111 @@ dotnet test
 Every test passes. They work out sheets from made-up rules and from the D&D rules as they ship.
 The [README](https://github.com/g4solio/MyRpg#what-is-here) says what each folder holds.
 
+## Print a sheet
+
+The repository has a console program, `myrpg`, and a sample character for the D&D rules:
+a Hill Dwarf Fighter of level 4. From the `MyRpg` folder:
+
+```
+dotnet run --project src/MyRpg.Cli -- rules/dnd5e characters/dnd5e/fighter.yml
+```
+
+The first argument is the folder of a rulebook. The second is a
+[character file](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#character-files):
+what the player decided, and no number of the sheet. The program works the sheet out and prints it.
+Most lines are left out here, where the `...` are:
+
+```
+Values
+  Level                        4
+  ...
+  Strength                     18
+  ...
+  HP                           44
+  Speed                        25
+  Darkvision                   60
+  AC                           17
+  ...
+
+Features
+  Proficiencies (Fighter as first class)
+    All armor and shields. Simple and martial weapons.
+  ...
+
+Still to choose
+  Skills, for Fighter as first class: pick 2 of
+    Acrobatics Proficiency
+    Animal Handling Proficiency
+    Athletics Proficiency
+    History Proficiency
+    Insight Proficiency
+    Intimidation Proficiency
+    Perception Proficiency
+    Survival Proficiency
+```
+
+- `Values` holds every number of the sheet, in the order the rules first give them.
+- `Features` holds what the character can do, each with the layer that gives it.
+- `Still to choose` holds the choices to answer: how many layers to pick, and the layers on offer.
+- `Checks that fail` holds what the rules ask and the character does not keep.
+  A section with nothing in it is left out, like this one here.
+
+### Where a number comes from
+
+Name values after the file, and the program prints their steps in place of the sheet:
+
+```
+dotnet run --project src/MyRpg.Cli -- rules/dnd5e characters/dnd5e/fighter.yml AC HP
+```
+
+```
+AC 17
+  Base                               add 16  reads ArmorBase
+  Fighter 1: Defense Fighting Style  add 1   reads WearingArmor
+
+HP 44
+  Base                          add 12  reads ConstitutionMod, Level
+  Base: Fighter as first class  add 4
+  Fighter 1                     add 24  reads FighterLevel
+  Dwarf: Hill Dwarf             add 4   reads Level
+```
+
+A line is a step: the layer that asks for it, what it does, and the values its rule read.
+`Fighter 1: Defense Fighting Style` is the layer picked for a choice of `Fighter 1`.
+
+### Change the character
+
+The program only reads. To change the character, change its file and run again.
+In `characters/dnd5e/fighter.yml`, set `Strength` to 19 in place of 16. The Fighter adds 2 at level 4, and the sheet now ends with:
+
+```
+Checks that fail
+  Strength is at most 20 (Base)
+```
+
+A check stops nothing: the sheet is printed all the same. Put the 16 back, and answer the open choice.
+Right under the line `picks:`, add:
+
+```yaml
+  Fighter as first class:
+    Skills:
+      - Athletics Proficiency
+      - Perception Proficiency
+```
+
+`Still to choose` is gone, `Athletics` goes from 4 to 6 and `Perception` from 1 to 3.
+
+A mistake in a file is printed with the file and the line, the sheet is not printed, and the exit code is 1.
+With `Athletcs Proficiency` in those lines:
+
+```
+character, line 24: 'Athletcs Proficiency' is no layer.
+```
+
 ## Make a program that uses the engine
+
+The console program is one file, [Program.cs](https://github.com/g4solio/MyRpg/blob/main/src/MyRpg.Cli/Program.cs),
+and it uses the engine as any program can. This part makes another one, from nothing.
 
 There is no package to install yet: a program references the project of the engine.
 Next to the `MyRpg` folder, make a console program and point it at `MyRpg.Rules`, which brings the engine with it:

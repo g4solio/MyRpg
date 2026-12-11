@@ -1,0 +1,302 @@
+using System.Globalization;
+using MyRpg.Cli;
+
+namespace MyRpg.Tests;
+
+/// <summary>The console program, run as from a command line: what it prints, and what it does with a mistake.</summary>
+public class ConsoleProgramTests
+{
+    // Too strong for the rules, with a shield and boots, and its two callings still to pick.
+    private const string Guard = """
+        base: Base
+        values:
+          Strength: 22
+        layers:
+          - Shield
+          - Boots
+        """;
+
+    private DirectoryInfo _folder = null!;
+    private string _rules = null!;
+
+    [SetUp]
+    public void RulebookInAFolder()
+    {
+        _folder = Directory.CreateTempSubdirectory("myrpg-tests");
+        _rules = _folder.CreateSubdirectory("rules").FullName;
+
+        File.WriteAllText(Path.Combine(_rules, "base.yml"), """
+            name: Base
+            sheet:
+              Strength: 0
+              StrengthMod: floor((Strength - 10) / 2)
+              Armor: 10 + StrengthMod
+              Speed: 30
+            checks:
+              Strength is at most 20: Strength <= 20
+            choose:
+              Callings:
+                pick: 2
+                from: Calling
+            ---
+            name: Scout
+            groups: Calling
+            ---
+            name: Smith
+            groups: Calling
+            ---
+            name: Rider
+            groups: Calling
+            ---
+            name: Shield
+            sheet:
+              Armor: { add: 2 }
+            features:
+              Block: You can stop a blow.
+            ---
+            name: Boots
+            sheet:
+              Speed: { at_least: 40 }
+            """);
+    }
+
+    [TearDown]
+    public void RemoveFolder() => _folder.Delete(recursive: true);
+
+    [Test]
+    public void SheetIsPrintedInSections()
+    {
+        var run = Run(_rules, CharacterFileWith(Guard));
+
+        run.ExitCode.Should().Be(0);
+        run.Errors.Should().BeEmpty();
+        Lines(run.Output).Should().Equal(Lines("""
+            Values
+              Strength     22
+              StrengthMod  6
+              Armor        18
+              Speed        40
+
+            Features
+              Block (Shield)
+                You can stop a blow.
+
+            Still to choose
+              Callings, for Base: pick 2 of
+                Scout
+                Smith
+                Rider
+
+            Checks that fail
+              Strength is at most 20 (Base)
+            """));
+    }
+
+    [Test]
+    public void SectionWithNothingInItIsLeftOut()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            values:
+              Strength: 14
+            picks:
+              Base:
+                Callings:
+                  - Scout
+                  - Smith
+            """));
+
+        Lines(run.Output).Should().Equal(Lines("""
+            Values
+              Strength     14
+              StrengthMod  2
+              Armor        12
+              Speed        30
+            """));
+    }
+
+    [Test]
+    public void ChoiceWhoseAnswerNoLongerFitsIsPrintedWithItsPicks()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            picks:
+              Base:
+                Callings: Scout
+            """));
+
+        Lines(run.Output).Should().Contain("  Callings, for Base (now: Scout): pick 2 of");
+    }
+
+    [Test]
+    public void ValuesNamedAfterTheFileArePrintedWithTheirSteps()
+    {
+        var run = Run(_rules, CharacterFileWith(Guard), "Armor", "Speed");
+
+        run.ExitCode.Should().Be(0);
+        Lines(run.Output).Should().Equal(Lines("""
+            Armor 18
+              Base    add 16  reads StrengthMod
+              Shield  add 2
+
+            Speed 40
+              Base   add 30
+              Boots  at least 40
+            """));
+    }
+
+    [Test]
+    public void NumberIsPrintedTheSameOnEveryMachine()
+    {
+        var machine = CultureInfo.CurrentCulture;
+        var withAComma = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        withAComma.NumberFormat.NumberDecimalSeparator = ",";
+        CultureInfo.CurrentCulture = withAComma;
+
+        try
+        {
+            var run = Run(_rules, CharacterFileWith("""
+                base: Base
+                values:
+                  Strength: 15.5
+                """), "Strength");
+
+            Lines(run.Output).Should().StartWith("Strength 15.5", "a machine that writes 15,5 prints a point too");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = machine;
+        }
+    }
+
+    [Test]
+    public void ValueTheSheetDoesNotHaveIsAMistake()
+    {
+        var run = Run(_rules, CharacterFileWith(Guard), "Armor", "Luck");
+
+        run.ExitCode.Should().Be(1);
+        run.Output.Should().BeEmpty("nothing is printed of a run that fails");
+        Lines(run.Errors).Should().Equal("The sheet has no value named 'Luck'.");
+    }
+
+    [Test]
+    public void MistakeInTheCharacterFileIsPrintedAsItsMessage()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Sheild
+            """));
+
+        run.ExitCode.Should().Be(1);
+        run.Output.Should().BeEmpty();
+        Lines(run.Errors).Should().Equal("character, line 3: 'Sheild' is no layer.");
+    }
+
+    [Test]
+    public void MistakeInARuleFileIsPrintedAsItsMessage()
+    {
+        File.WriteAllText(Path.Combine(_rules, "helmet.yml"), """
+            name: Helmet
+            sheet:
+              Armor: { ad: 1 }
+            """);
+
+        var run = Run(_rules, CharacterFileWith(Guard));
+
+        run.ExitCode.Should().Be(1);
+        run.Output.Should().BeEmpty();
+        Lines(run.Errors).Should().Equal(
+            "helmet.yml, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.");
+    }
+
+    [Test]
+    public void RuleThatReadsAValueNothingDefinesIsPrintedAsItsMessage()
+    {
+        File.WriteAllText(Path.Combine(_rules, "helmet.yml"), """
+            name: Helmet
+            sheet:
+              Armor: { add: Toughnes }
+            """);
+
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Helmet
+            """));
+
+        run.ExitCode.Should().Be(1);
+        Lines(run.Errors).Should().Equal("Helmet (Armor: add Toughnes) reads 'Toughnes', which nothing defines.");
+    }
+
+    [Test]
+    public void FormulaThatFailsWhenItIsWorkedOutIsPrintedAsItsMessage()
+    {
+        File.WriteAllText(Path.Combine(_rules, "helmet.yml"), """
+            name: Helmet
+            sheet:
+              Armor: { add: harden(2) }
+            """);
+
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Helmet
+            """));
+
+        run.ExitCode.Should().Be(1);
+        Lines(run.Errors).Should().ContainSingle("a mistake is never a stack trace").Which.Should().Contain("harden");
+    }
+
+    [Test]
+    public void FileThatIsNotThereIsAMistake()
+    {
+        var run = Run(_rules, Path.Combine(_folder.FullName, "nobody.yml"));
+
+        run.ExitCode.Should().Be(1);
+        Lines(run.Errors).Should().ContainSingle().Which.Should().Contain("nobody.yml");
+    }
+
+    [Test]
+    public void TooFewArgumentsPrintHowToCallIt()
+    {
+        var run = Run(_rules);
+
+        run.ExitCode.Should().Be(1);
+        Lines(run.Errors).Should().Equal("Usage: myrpg <rulebook folder> <character file> [value ...]");
+    }
+
+    [Test]
+    public void SampleFighterOfTheRepositoryIsPrinted()
+    {
+        var rules = Path.Combine(TestContext.CurrentContext.TestDirectory, "rules", "dnd5e");
+        var fighter = Path.Combine(TestContext.CurrentContext.TestDirectory, "characters", "dnd5e", "fighter.yml");
+
+        var sheet = Run(rules, fighter);
+        var steps = Run(rules, fighter, "HP", "AC");
+
+        sheet.Errors.Should().BeEmpty();
+        Lines(sheet.Output).Should().Contain("  Skills, for Fighter as first class: pick 2 of")
+            .And.NotContain("Checks that fail");
+        Lines(steps.Output).Should().Contain(["HP 44", "AC 17"]);
+    }
+
+    private static (int ExitCode, string Output, string Errors) Run(params string[] args)
+    {
+        var output = new StringWriter();
+        var errors = new StringWriter();
+
+        var exitCode = Program.Run(args, output, errors);
+
+        return (exitCode, output.ToString(), errors.ToString());
+    }
+
+    private string CharacterFileWith(string yaml)
+    {
+        var file = Path.Combine(_folder.FullName, "character.yml");
+        File.WriteAllText(file, yaml);
+        return file;
+    }
+
+    private static string[] Lines(string text) => text.ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
+}

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MyRpg.Cli/MyRpg.Cli.csproj" />
     <Project Path="src/MyRpg.Core/MyRpg.Core.csproj" />
     <Project Path="src/MyRpg.Rules/MyRpg.Rules.csproj" />
   </Folder>

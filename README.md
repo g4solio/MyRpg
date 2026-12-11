@@ -57,11 +57,59 @@ and say with checks what the rules ask of the character. A class is written leve
 |---|---|
 | [src/MyRpg.Core](src/MyRpg.Core) | The engine: characters, layers, and the sheet worked out from them. No dependencies. |
 | [src/MyRpg.Rules](src/MyRpg.Rules) | Reads rule files into layers, and writes and reads a character as a file, with YamlDotNet and NCalc. |
+| [src/MyRpg.Cli](src/MyRpg.Cli) | The console program `myrpg`: it prints the sheet of a character kept in a file. |
 | [rules/dnd5e](rules/dnd5e) | The one rulebook written so far: parts of D&D 5e from the SRD. Its [README](rules/dnd5e/README.md) says what it holds and what it does not model yet. |
 | [rules/couriers](rules/couriers) | A second, tiny rulebook: the courier game of the wiki tutorial, with no classes, no levels and no ability modifiers. Its [README](rules/couriers/README.md) says what it holds. |
-| [tests/MyRpg.Tests](tests/MyRpg.Tests) | The tests of the engine, and of the D&D rules as they ship. |
+| [characters/dnd5e](characters/dnd5e) | A sample character for the D&D rules, kept in a file. |
+| [tests/MyRpg.Tests](tests/MyRpg.Tests) | The tests of the engine, of the console program, and of the D&D rules as they ship. |
 
-There is no application yet: the engine is used from C# and from the tests.
+## Print a sheet
+
+With the .NET 10 SDK, from the repository folder:
+
+```
+dotnet run --project src/MyRpg.Cli -- rules/dnd5e characters/dnd5e/fighter.yml
+```
+
+The first argument is the folder of a rulebook, the second a [character file](docs/rule-files.md#character-files).
+The program prints every value of the sheet, what the character can do, the choices still to make and the checks that fail.
+Most lines are left out here, where the `...` are:
+
+```
+Values
+  Level                        4
+  ...
+  HP                           44
+  Speed                        25
+  Darkvision                   60
+  AC                           17
+  ...
+
+Features
+  Proficiencies (Fighter as first class)
+    All armor and shields. Simple and martial weapons.
+  ...
+
+Still to choose
+  Skills, for Fighter as first class: pick 2 of
+    Acrobatics Proficiency
+    ...
+```
+
+Name values after the file, and it prints the steps behind them in place of the sheet:
+
+```
+dotnet run --project src/MyRpg.Cli -- rules/dnd5e characters/dnd5e/fighter.yml AC
+```
+
+```
+AC 17
+  Base                               add 16  reads ArmorBase
+  Fighter 1: Defense Fighting Style  add 1   reads WearingArmor
+```
+
+The program only reads: to change a character, change its file and run again.
+A mistake in a file is printed with the file and the line, and the exit code is 1.
 
 ## Use it from C#
 

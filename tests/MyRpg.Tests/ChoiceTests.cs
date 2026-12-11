@@ -48,7 +48,7 @@ public class ChoiceTests
     {
         _rogue.OpenChoices.Select(choice => choice.Name).Should().Equal("Skills", "Hobby");
 
-        _rogue.Choose(Choice("Skills"), _rules.Layer("Stealth Training"), _rules.Layer("Arcana Training"));
+        _rogue.Choose(_rogue.ChoiceNamed("Skills"), _rules.Layer("Stealth Training"), _rules.Layer("Arcana Training"));
 
         _rogue.Sheet["Stealth"].Should().Be(2);
         _rogue.Sheet["Arcana"].Should().Be(2);
@@ -61,7 +61,7 @@ public class ChoiceTests
     [Test]
     public void AnswersComeBackWithALayerThatWasTakenOff()
     {
-        _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), _rules.Layer("History Training"));
 
         _rogue.Remove(_rules.Layer("Rogue"));
 
@@ -77,10 +77,10 @@ public class ChoiceTests
     [Test]
     public void GroupOffersEveryLayerInIt()
     {
-        _rules.Options(Choice("Hobby")).Select(layer => layer.Name)
+        _rules.Options(_rogue.ChoiceNamed("Hobby")).Select(layer => layer.Name)
             .Should().Equal("Stealth Training", "Arcana Training", "History Training");
 
-        _rules.Options(Choice("Skills")).Select(layer => layer.Name)
+        _rules.Options(_rogue.ChoiceNamed("Skills")).Select(layer => layer.Name)
             .Should().Equal("Stealth Training", "Arcana Training");
     }
 
@@ -162,17 +162,17 @@ public class ChoiceTests
     {
         var stealth = _rules.Layer("Stealth Training");
         var arcana = _rules.Layer("Arcana Training");
-        _rogue.Choose(Choice("Hobby"), stealth);
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), stealth);
 
-        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills"), stealth, arcana))
+        _rogue.Invoking(rogue => rogue.Choose(_rogue.ChoiceNamed("Skills"), stealth, arcana))
             .Should().Throw<ArgumentException>()
             .WithMessage("'Stealth Training' is already picked for Hobby of Rogue.");
 
-        _rogue.Choose(Choice("Hobby"), stealth);
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), stealth);
         _rogue.Sheet["Stealth"].Should().Be(2, "the same choice can be answered again");
 
-        _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
-        _rogue.Choose(Choice("Skills"), stealth, arcana);
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), _rules.Layer("History Training"));
+        _rogue.Choose(_rogue.ChoiceNamed("Skills"), stealth, arcana);
         _rogue.OpenChoices.Should().BeEmpty("the new answer of Hobby let go of Stealth Training");
     }
 
@@ -218,7 +218,7 @@ public class ChoiceTests
         var stealth = _rules.Layer("Stealth Training");
         _rogue.Add(stealth);
 
-        _rogue.Choose(Choice("Hobby"), stealth);
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), stealth);
 
         _rogue.Sheet["Stealth"].Should().Be(4, "only picks go to one choice: a layer the player adds is free");
     }
@@ -374,8 +374,8 @@ public class ChoiceTests
     [Test]
     public void ChoosingAgainReplacesTheAnswer()
     {
-        _rogue.Choose(Choice("Hobby"), _rules.Layer("History Training"));
-        _rogue.Choose(Choice("Hobby"), _rules.Layer("Stealth Training"));
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), _rules.Layer("History Training"));
+        _rogue.Choose(_rogue.ChoiceNamed("Hobby"), _rules.Layer("Stealth Training"));
 
         _rogue.Sheet["History"].Should().Be(0, "the first answer is gone");
         _rogue.Sheet["Stealth"].Should().Be(2);
@@ -384,7 +384,7 @@ public class ChoiceTests
     [Test]
     public void WrongPicksAreRejected()
     {
-        var skills = Choice("Skills");
+        var skills = _rogue.ChoiceNamed("Skills");
         var stealth = _rules.Layer("Stealth Training");
 
         _rogue.Invoking(rogue => rogue.Choose(skills, stealth))
@@ -406,11 +406,11 @@ public class ChoiceTests
     {
         var stealth = _rules.Layer("Stealth Training");
 
-        _rogue.Invoking(rogue => rogue.Choose(Choice("Skills") with { Pick = _ => 1 }, stealth))
+        _rogue.Invoking(rogue => rogue.Choose(_rogue.ChoiceNamed("Skills") with { Pick = _ => 1 }, stealth))
             .Should().Throw<ArgumentException>().WithMessage("Rogue asks for 2 Skills, not 1.");
 
         _rogue.Invoking(rogue => rogue.Choose(
-                Choice("Skills") with { From = ["Training"] }, stealth, _rules.Layer("History Training")))
+                _rogue.ChoiceNamed("Skills") with { From = ["Training"] }, stealth, _rules.Layer("History Training")))
             .Should().Throw<ArgumentException>().WithMessage("Rogue does not offer 'History Training' for Skills.");
     }
 
@@ -418,7 +418,7 @@ public class ChoiceTests
     public void AnswerDoesNotFollowTheCallersArray()
     {
         var picks = new[] { _rules.Layer("Stealth Training"), _rules.Layer("Arcana Training") };
-        _rogue.Choose(Choice("Skills"), picks);
+        _rogue.Choose(_rogue.ChoiceNamed("Skills"), picks);
 
         picks[0] = _rules.Layer("History Training");
 
@@ -573,8 +573,6 @@ public class ChoiceTests
         parsing.Should().Throw<ArgumentException>()
             .WithMessage("Rogue offers 'Stelth Training' for Skills, which is no layer and no group.");
     }
-
-    private Choice Choice(string name) => _rogue.Choices.Single(choice => choice.Name == name);
 
     // A priest says as many prayers as the formula given for "pick". Bless counts the blessings.
     private static Rulebook Prayers(string pick) => Rulebook.Parse($$"""

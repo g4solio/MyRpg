@@ -67,8 +67,10 @@ In each pass every rule reads the sheet of the pass before.
 So a rule can read any value, whichever layer changes it and wherever that layer sits in the stack:
 the Monk's armor class follows Wisdom even when an item raises Wisdom later.
 
-Two things follow:
+Three things follow:
 
+- The first pass reads every value as 0, so a formula can divide by 0 there, or fail in another way.
+  That is no mistake: a rule is judged on the finished sheet only.
 - A value must not be added to itself, directly or through other values, like `HP: { add: HP }`.
   The sheet would never stop changing.
 - A change moves one step along a chain of values in each pass: `B` reads `A`, `C` reads `B`, and so on.
@@ -659,6 +661,8 @@ When a sheet is worked out:
 | The problem | What the message says |
 |---|---|
 | A rule or a check reads a value no layer gives | `Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.` |
+| A rule gives an amount that is not a number, like `0 / 0` or `Sqrt(-1)` | `Base (Luck: add Sqrt(-1)) gives 'Luck' an amount that is not a number.` |
+| A rule gives an infinite amount, like `1 / 0` | `Base (Share: add 100 / Level) gives 'Share' an infinite amount.` |
 | The sheet does not stop changing | `The sheet did not settle after 20 passes. Still changing: HP. A rule probably adds back a value it reads.` |
 
 When the choices of a character are looked at:

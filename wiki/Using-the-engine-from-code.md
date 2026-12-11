@@ -151,6 +151,7 @@ and wants to answer with a message and not a stack trace, meets all of these:
 | `ArgumentException` | `Rulebook.Load`, `Rulebook.Parse` | Two layers of one name, or a name that leads to no layer. |
 | `IOException`, `UnauthorizedAccessException` | `Rulebook.Load`, and reading the character file | A folder or a file that cannot be opened. |
 | `UndefinedValueException`, `SheetDidNotSettleException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | Rules that read a value no layer gives, or that do not settle. |
+| `NotFiniteNumberException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | A rule that gives an amount that is not a number, or an infinite one. |
 | `InvalidOperationException` | `OpenChoices`, `PicksAsked`, `Choose` | A choice that asks for a number of picks that is not whole, or below 0. |
 | `KeyNotFoundException` | `sheet[value]`, `rules.Layer(name)` | A name that is not there. |
 | `ArgumentException` | `Set`, `Remove`, `Choose`, `Restore` | A change the character refuses. |

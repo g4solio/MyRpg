@@ -46,7 +46,8 @@ public class Sheet
         steps.Insert(position, step);
     }
 
+    // Equals and not !=, which calls a value that is not a number different from itself: it would never settle.
     internal IEnumerable<string> DifferencesWith(Sheet other) =>
         Values.Union(other.Values)
-            .Where(value => Defines(value) != other.Defines(value) || ValueOrZero(value) != other.ValueOrZero(value));
+            .Where(value => Defines(value) != other.Defines(value) || !ValueOrZero(value).Equals(other.ValueOrZero(value)));
 }

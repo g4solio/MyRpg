@@ -350,6 +350,10 @@ Put `add` back.
 - An item, a layer that comes and goes.
 - A program that works out the sheet and shows where a number comes from.
 
+The three files, as this page leaves them, are a rulebook of the repository:
+[rules/couriers](https://github.com/g4solio/MyRpg/tree/main/rules/couriers). The tests of the engine play this page on it,
+so every number printed above is one a test asserts.
+
 ## Where next
 
 - The [rule file reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md) has every keyword,

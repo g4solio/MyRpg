@@ -93,10 +93,20 @@ At commit `c82278a`, in a copy outside the repository:
 - The C# examples of the README and of Using the engine from code were compiled and run.
 - The numbers of the pictures were worked out by the engine, the passes of How a sheet is worked out included.
 
+At commit `9ad8494`, when the courier game became the rulebook `rules/couriers`, its two pages were played again the same way:
+every step of Your first rule file, and the stack, the passes and the steps of How a sheet is worked out.
+Every block was still what the engine does.
+
 A test in `tests/` that reads the YAML blocks of `docs/` and `wiki/` would catch an example that a change of the engine breaks.
 It is not written: see the open questions.
 
 ## Keeping the wiki true
+
+The courier game is a rulebook of the repository, [rules/couriers](../rules/couriers): the three files of Your first rule file,
+as the page leaves them at its last step. `tests/MyRpg.Tests/CourierTests.cs` plays the tutorial on it, step by step,
+and asserts the numbers that Your first rule file and How a sheet is worked out print.
+So a change of the engine that moves one of those numbers fails a test, and the rulebook, the test and the two pages change together.
+The pictures of the passes are not tested: the engine shows only the finished sheet.
 
 When the engine changes what a choice does, these spots change with the reference:
 the section "Answer choices" of Using the engine from code (what `OpenChoices` holds, what `Choose` refuses),

@@ -236,6 +236,37 @@ public class SheetEngineTests
             .WithMessage("Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.");
     }
 
+    [TestCase("flor(Level / 2)", "rules, line 4: 'flor(Level / 2)' cannot be worked out: Function not found. Name: flor")]
+    [TestCase("floor()", "rules, line 4: 'floor()' cannot be worked out: *")]
+    [TestCase("true + 1", "rules, line 4: 'true + 1' cannot be worked out: *")]
+    public void FormulaThatCannotBeWorkedOutIsReportedWithItsLine(string formula, string problem)
+    {
+        var rules = Rulebook.Parse($"""
+            name: Base
+            sheet:
+              Level: 4
+              Luck: {formula}
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet).Should().Throw<RuleFileException>().WithMessage(problem);
+    }
+
+    [Test]
+    public void CheckThatCannotBeWorkedOutIsReportedWithItsLine()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            checks:
+              Lucky: flor(2) > 1
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 3: 'flor(2) > 1' cannot be worked out: Function not found. Name: flor");
+    }
+
     [Test]
     public void CheckThatDoesNotHoldIsListed()
     {

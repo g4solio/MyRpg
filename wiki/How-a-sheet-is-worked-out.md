@@ -112,10 +112,12 @@ A choice left open changes nothing: the sheet is worked out without the layers i
 
 ## 7. When the sheet cannot be worked out
 
-Two mistakes stop the work. Both show the first time a sheet is worked out:
+Three mistakes stop the work. All show the first time a sheet is worked out:
 
 - A rule or a check reads a value that no layer gives, most likely a typo. The message names the layer, the rule and the value.
 - The sheet does not settle in 20 passes. The message names the values still changing.
+- A formula cannot be worked out, like one that calls a function that does not exist.
+  The message names the file and the line of the formula.
 
 The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#mistakes) lists every message,
 and the mistakes found even earlier, when the rules are read.

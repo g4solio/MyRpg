@@ -7,30 +7,46 @@ namespace MyRpg.Rules;
 /// <summary>
 /// A formula from a rule file, like "10 + DexterityMod" or "Level >= 2".
 /// Names are values of the sheet; floor, ceiling, min, max and the like are available.
+/// It keeps the file and the line it is written at, to name them when something is wrong with it.
 /// </summary>
 public class Formula
 {
     private readonly string _text;
+    private readonly string _file;
+    private readonly long _line;
 
-    public Formula(string text)
+    public Formula(string text, string file, long line)
     {
         _text = text;
+        _file = file;
+        _line = line;
 
         if (Parse().HasErrors())
-            throw new FormatException($"'{text}' is not a valid formula.");
+            throw new RuleFileException(file, line, $"'{text}' is not a valid formula.");
     }
 
-    public double Number(SheetReader sheet) => Convert.ToDouble(Evaluate(sheet), CultureInfo.InvariantCulture);
+    public double Number(SheetReader sheet) => WorkOut(sheet, Convert.ToDouble);
 
-    public bool IsTrue(SheetReader sheet) => Convert.ToBoolean(Evaluate(sheet), CultureInfo.InvariantCulture);
+    public bool IsTrue(SheetReader sheet) => WorkOut(sheet, Convert.ToBoolean);
 
     public override string ToString() => _text;
 
-    private object? Evaluate(SheetReader sheet)
+    // A formula can be read and still fail once it has a sheet: a function that does not exist,
+    // a function given too few numbers, a text where a number belongs.
+    // Only the formula library runs in here, so whatever it throws is a mistake in the formula.
+    private T WorkOut<T>(SheetReader sheet, Func<object?, IFormatProvider, T> read)
     {
         var expression = Parse();
         expression.EvaluateParameter += (name, args) => args.Result = sheet[name];
-        return expression.Evaluate();
+
+        try
+        {
+            return read(expression.Evaluate(), CultureInfo.InvariantCulture);
+        }
+        catch (Exception problem)
+        {
+            throw new RuleFileException(_file, _line, $"'{_text}' cannot be worked out: {problem.Message}", problem);
+        }
     }
 
     // Invariant culture, so a rule file means the same on every machine.

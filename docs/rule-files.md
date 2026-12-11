@@ -660,6 +660,10 @@ When a sheet is worked out:
 |---|---|
 | A rule or a check reads a value no layer gives | `Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.` |
 | The sheet does not stop changing | `The sheet did not settle after 20 passes. Still changing: HP. A rule probably adds back a value it reads.` |
+| A formula that can be read but not worked out, like one with a function that does not exist | `base.yml, line 12: 'flor(Level / 2)' cannot be worked out: Function not found. Name: flor` |
+
+The last one names the file and the line of the formula, and ends with what the formula library says.
+A formula of a check and of a `pick` is reported the same way.
 
 When the choices of a character are looked at:
 

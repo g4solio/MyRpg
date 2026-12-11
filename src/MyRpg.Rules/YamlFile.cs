@@ -8,12 +8,13 @@ namespace MyRpg.Rules;
 /// </summary>
 internal abstract class YamlFile
 {
-    private readonly string _file;
-
     protected YamlFile(string file)
     {
-        _file = file;
+        FileName = file;
     }
+
+    // What a mistake names as its file.
+    protected string FileName { get; }
 
     protected IEnumerable<YamlNode> Documents(string yaml)
     {
@@ -24,7 +25,7 @@ internal abstract class YamlFile
         }
         catch (YamlException problem)
         {
-            throw new RuleFileException(_file, problem.Start.Line, problem.Message);
+            throw new RuleFileException(FileName, problem.Start.Line, problem.Message);
         }
 
         return stream.Documents.Select(document => document.RootNode);
@@ -50,5 +51,5 @@ internal abstract class YamlFile
     protected string Text(YamlNode node) =>
         node is YamlScalarNode { Value: { Length: > 0 } text } ? text : throw Problem(node, "expected a value here.");
 
-    protected RuleFileException Problem(YamlNode node, string problem) => new(_file, node.Start.Line, problem);
+    protected RuleFileException Problem(YamlNode node, string problem) => new(FileName, node.Start.Line, problem);
 }

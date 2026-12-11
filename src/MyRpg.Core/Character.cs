@@ -11,15 +11,16 @@ public class Character
     /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
     public const string Player = "Player";
 
-    private readonly Layer _baseRules;
+    private readonly Layer _baseLayer;
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
     private readonly Dictionary<(string Source, string Name), IReadOnlyList<Layer>> _picks = new();
     private Sheet? _sheet;
 
-    public Character(Layer baseRules)
+    /// <summary>A character with nothing but the base layer, which says where every value starts.</summary>
+    public Character(Layer baseLayer)
     {
-        _baseRules = baseRules;
+        _baseLayer = baseLayer;
     }
 
     public Sheet Sheet => _sheet ??= SheetEngine.Settle(Stack().ToList());
@@ -32,7 +33,7 @@ public class Character
     /// because the choice asks for another number of picks now, or another choice holds one of its layers too.
     /// The picks of an answer that no longer fits stay on the sheet until the player answers again.
     /// </summary>
-    public IEnumerable<Choice> OpenChoices => Choices.Where(choice => !Fits(choice));
+    public IEnumerable<Choice> OpenChoices => Choices.Where(choice => !AnswerFits(choice));
 
     /// <summary>How many layers the choice asks for now. It can follow the sheet, like one more for each level.</summary>
     public int PicksAsked(Choice choice)
@@ -40,9 +41,7 @@ public class Character
         var reader = new SheetReader(Sheet);
         var count = choice.Pick(reader);
 
-        var undefinedReads = reader.UndefinedReads
-            .Select(value => $"{choice.Source} ({choice.Name}) reads '{value}', which nothing defines.")
-            .ToList();
+        var undefinedReads = reader.UndefinedReads(choice.Source, choice.Name).ToList();
         if (undefinedReads.Count > 0)
             throw new UndefinedValueException(undefinedReads);
 
@@ -89,13 +88,24 @@ public class Character
     /// </summary>
     public void Choose(Choice choice, params Layer[] picks)
     {
-        // The question that counts is the one the character's layers ask, not the copy the caller holds.
-        var asked = Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
-            ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
+        var asked = Asked(choice);
+        RefuseWrongAnswer(asked, picks);
 
-        // ponytail: the answer is judged on the character as it is, with the earlier answer in place:
-        // a pick that changes the count of its own choice opens the choice again, and the choices of the layers
-        // the answer replaces still hold their picks. Judge it with the new answer in place if a rule needs that.
+        _picks[KeyOf(asked)] = picks.ToList();
+        _sheet = null;
+    }
+
+    // The question that counts is the one the character's layers ask, not the copy the caller holds.
+    private Choice Asked(Choice choice) =>
+        Choices.FirstOrDefault(other => KeyOf(other) == KeyOf(choice))
+        ?? throw new ArgumentException($"No layer of the character asks for {choice.Name} of {choice.Source}.");
+
+    // What Choose refuses, in the order it looks. See docs/rule-files.md, "Choices".
+    // ponytail: the answer is judged on the character as it is, with the earlier answer in place:
+    // a pick that changes the count of its own choice opens the choice again, and the choices of the layers
+    // the answer replaces still hold their picks. Judge it with the new answer in place if a rule needs that.
+    private void RefuseWrongAnswer(Choice asked, Layer[] picks)
+    {
         var count = PicksAsked(asked);
         if (picks.Length != count)
             throw new ArgumentException($"{asked.Source} asks for {count} {asked.Name}, not {picks.Length}.");
@@ -123,14 +133,14 @@ public class Character
         if (loop != null)
             throw new ArgumentException(
                 $"{asked.Source} cannot pick '{loop.Name}' for {asked.Name}: it leads back to {asked.Source}.");
-
-        _picks[KeyOf(asked)] = picks.ToList();
-        _sheet = null;
     }
 
+    // The order of docs/rule-files.md, "The sheet is worked out from the layers".
     private IEnumerable<Layer> Stack()
     {
-        var layers = new[] { _baseRules, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
+        // The base layer, the numbers typed in, then the layers as the character got them,
+        // each followed by what was picked for it.
+        var layers = new[] { _baseLayer, EnteredByPlayer() }.Concat(_layers).SelectMany(WithPicks).ToList();
         var waiting = layers.SelectMany(layer => layer.Parts).ToLookup(part => part.Key, part => part.Value);
 
         // A part joins right after the layer it waits for, with what was picked for its own choices.
@@ -152,7 +162,7 @@ public class Character
 
     // Choose stops a layer that does not stack from going to two choices, but answers are kept for a layer
     // taken off: one can come back holding a layer that was picked for another choice in the meantime.
-    private bool Fits(Choice choice)
+    private bool AnswerFits(Choice choice)
     {
         var picks = Picks(choice).ToList();
         return picks.Count == PicksAsked(choice)

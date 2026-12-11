@@ -1,5 +1,6 @@
 namespace MyRpg.Tests;
 
+/// <summary>A character on the made-up rules of the tests folder: scores, armor class, hit points, a skill, the Paladin.</summary>
 public class CharacterBasicsTests
 {
     private Rulebook _rules = null!;
@@ -13,7 +14,23 @@ public class CharacterBasicsTests
     }
 
     [Test]
-    public void ArmorClassTest()
+    public void ModifierFollowsTheScore()
+    {
+        var expectedModifier = -5;
+
+        for (var score = 1; score <= 20; score++)
+        {
+            if (score % 2 == 0)
+                expectedModifier++;
+
+            _character.Set("Dexterity", score);
+
+            _character.Sheet["DexterityMod"].Should().Be(expectedModifier);
+        }
+    }
+
+    [Test]
+    public void ArmorClassFollowsDexterity()
     {
         _character.Set("Dexterity", 15);
 
@@ -22,7 +39,7 @@ public class CharacterBasicsTests
     }
 
     [Test]
-    public void HealthTest()
+    public void HitPointsFollowConstitution()
     {
         _character.Set("Constitution", 9);
 
@@ -31,6 +48,82 @@ public class CharacterBasicsTests
         _character.Add(_rules.Layer("Dwarf"));
 
         _character.Sheet["HP"].Should().Be(10, "Dwarf => Const + 2 = 11, 11 => + 0, 10 + 0 = 10");
+    }
+
+    [Test]
+    public void ProficiencyGrowsWithLevel()
+    {
+        _character.Add(_rules.Layer("Paladin 1"));
+
+        _character.Sheet["Proficiency"].Should().Be(2);
+
+        for (var level = 2; level <= 10; level++)
+            _character.Add(_rules.Layer($"Paladin {level}"));
+
+        _character.Sheet["Proficiency"].Should().Be(4);
+    }
+
+    [Test]
+    public void SkillAddsProficiencyWhenProficient()
+    {
+        _character.Set("Dexterity", 15);
+        _character.Set("Strength", 15);
+        _character.Add(_rules.Layer("Paladin 1"));
+
+        _character.Sheet["Acrobatics"].Should().Be(2, "15 => +2");
+        _character.Sheet["Athletics"].Should().Be(2, "15 => +2");
+
+        _character.Set("Dexterity", 16);
+
+        _character.Sheet["Acrobatics"].Should().Be(3, "16 => +3");
+
+        _character.Set("AcrobaticsProficiency", 1);
+        _character.Sheet["Acrobatics"].Should().Be(5, "16 => +3 + proficiency");
+
+        _character.Set("AthleticsProficiency", 1);
+        _character.Sheet["Athletics"].Should().Be(4, "15 => +2 + proficiency");
+
+        for (var level = 2; level <= 20; level++)
+            _character.Add(_rules.Layer($"Paladin {level}"));
+
+        _character.Sheet["Acrobatics"].Should().Be(9, "16 => +3 + proficiency at level 20");
+        _character.Sheet["Athletics"].Should().Be(8, "15 => +2 + proficiency at level 20");
+    }
+
+    [Test]
+    public void PaladinLevelsAddToArmorClass()
+    {
+        _character.Set("Dexterity", 15);
+
+        _character.Sheet["AC"].Should().Be(12, "15 => +2, 10 + 2 = 12");
+
+        _character.Add(_rules.Layer("Paladin 1"));
+        _character.Sheet["AC"].Should().Be(13, "15 => +2, 10 + 2 = 12 + Paladin");
+
+        _character.Set("Dexterity", 16);
+        _character.Sheet["AC"].Should().Be(14, "16 => +3, 10 + 3 = 13 + Paladin");
+
+        _character.Add(_rules.Layer("Paladin 2"));
+        _character.Sheet["Level"].Should().Be(2);
+        _character.Sheet["AC"].Should().Be(15, "16 => +3, 10 + 3 = 13 + Paladin + Paladin lv2");
+    }
+
+    [Test]
+    public void DwarfAndPaladinAddUp()
+    {
+        _character.Set("Constitution", 9);
+        _character.Set("Dexterity", 9);
+
+        _character.Sheet["HP"].Should().Be(9, "9 => -1, 10 - 1 = 9");
+
+        _character.Add(_rules.Layer("Dwarf"));
+
+        _character.Sheet["HP"].Should().Be(10, "Dwarf => Const + 2 = 11, 11 => + 0, 10 + 0 = 10");
+        _character.Sheet["AC"].Should().Be(9, "9 => -1, 10 - 1 = 9");
+
+        _character.Add(_rules.Layer("Paladin 1"));
+
+        _character.Sheet["AC"].Should().Be(10, "9 + Paladin");
     }
 
     [Test]
@@ -50,23 +143,5 @@ public class CharacterBasicsTests
         var takingOff = () => _character.Remove(_rules.Layer("Dwarf"));
 
         takingOff.Should().Throw<ArgumentException>().WithMessage("The character has no 'Dwarf' to take off.");
-    }
-
-    [Test]
-    public void DwarfPaladinTest()
-    {
-        _character.Set("Constitution", 9);
-        _character.Set("Dexterity", 9);
-
-        _character.Sheet["HP"].Should().Be(9, "9 => -1, 10 - 1 = 9");
-
-        _character.Add(_rules.Layer("Dwarf"));
-
-        _character.Sheet["HP"].Should().Be(10, "Dwarf => Const + 2 = 11, 11 => + 0, 10 + 0 = 10");
-        _character.Sheet["AC"].Should().Be(9, "9 => -1, 10 - 1 = 9");
-
-        _character.Add(_rules.Layer("Paladin 1"));
-
-        _character.Sheet["AC"].Should().Be(10, "9 + Paladin");
     }
 }

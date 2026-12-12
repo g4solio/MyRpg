@@ -89,6 +89,18 @@ public class HowManyToPickTests
     }
 
     [Test]
+    public void PickThatFailsAfterReadingAValueNothingDefinesIsReportedAsThatRead()
+    {
+        var rules = Prayers("Round(PriestLevel, 10 / Wisdm)");
+        var priest = new Character(rules.Layer("Base"));
+        priest.Add(rules.Layer("Priest 1"));
+
+        priest.Invoking(p => p.OpenChoices.ToList())
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Priest 1 (Prayers) reads 'Wisdm', which nothing defines.");
+    }
+
+    [Test]
     public void PickThatRaisesItsOwnCountOpensTheChoiceAgain()
     {
         var rules = Prayers("1 + Blessings");

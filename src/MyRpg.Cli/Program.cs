@@ -64,6 +64,9 @@ public static class Program
 
         return
         [
+            // ponytail: a text of several lines is printed as it is, so its later lines start at the margin.
+            // Indent them under the first once a character has a story worth reading here.
+            new("About", Columns(character.About.Select(text => new[] { text.Key, text.Value }))),
             new("Values", Columns(sheet.Values.Select(value => new[] { value, Text(sheet[value]) }))),
             new("Features", sheet.Features.SelectMany(Lines).ToList()),
             new("Still to choose", character.OpenChoices.SelectMany(choice => Lines(choice, character, rules)).ToList()),

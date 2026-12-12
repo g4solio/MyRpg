@@ -72,10 +72,14 @@ dotnet run --project src/MyRpg.Cli -- rules/dnd5e characters/dnd5e/fighter.yml
 ```
 
 The first argument is the folder of a rulebook, the second a [character file](docs/rule-files.md#character-files).
-The program prints every value of the sheet, what the character can do, the choices still to make and the checks that fail.
+The program prints what the player wrote about the character, every value of the sheet, what the character can do,
+the choices still to make and the checks that fail.
 Most lines are left out here, where the `...` are:
 
 ```
+About
+  Name  Borin Flintbeard
+
 Values
   Level                        4
   ...

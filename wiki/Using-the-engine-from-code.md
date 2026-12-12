@@ -43,6 +43,7 @@ The [reference](https://github.com/g4solio/MyRpg/blob/main/docs/rule-files.md#mi
 
 ```csharp
 var monk = new Character(rules.Layer("Base"));
+monk.Describe("Name", "Wen of the Quiet Hand");
 monk.Set("Dexterity", 16);
 monk.Add(rules.Layer("Monk 1"));
 monk.Add(rules.Layer("Leather Armor"));
@@ -53,9 +54,11 @@ monk.Remove(rules.Layer("Leather Armor"));
 |---|---|
 | `new Character(baseLayer)` | A character with nothing but the base layer, which says where every value starts. |
 | `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. An `ArgumentException` for infinity or not-a-number. |
+| `Describe(name, text)` | A text the player writes about the character, like its name. No rule reads it, and the sheet stays as it is. Describing again replaces the text, and an empty text takes it away. Line ends are kept as `\n`. An `ArgumentException` for an empty name. |
 | `Add(layer)` | Gives the character a layer: a race, a class level, an item. The same layer can be added more than once. |
 | `Remove(layer)` | Takes off the last layer of that name that `Add` gave. An `ArgumentException` if there is none. |
 | `BaseLayer` | The base layer the character was made with. |
+| `About` | The texts written with `Describe`, by their name. |
 | `Entered` | The numbers typed in with `Set`, by the name of the value. |
 | `Layers` | The layers `Add` gave, in that order. Picked layers are not among them. |
 
@@ -128,7 +131,7 @@ var again = CharacterFile.Read(File.ReadAllText("monk.yml"), rules);
 
 | Member | What it does |
 |---|---|
-| `CharacterFile.Write(character)` | The character as text: its base layer, the numbers typed in, its layers and its picks. |
+| `CharacterFile.Write(character)` | The character as text: its base layer, the texts about it, the numbers typed in, its layers and its picks. |
 | `CharacterFile.Read(yaml, rules)` | The character back, with the layers of the rulebook. |
 | `character.Restore(choice, picks)` | Puts back a saved answer. Unlike `Choose`, it takes one that no longer fits; `OpenChoices` then lists its choice. |
 

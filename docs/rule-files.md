@@ -19,7 +19,7 @@ The rules of a game are plain YAML files. This page holds the ideas behind them 
 
 Everything else in a rule file is a name the author picks: of a layer, a value, a feature, a check, a choice or a group.
 
-A saved character is a file too, with four words of its own: `base`, `values`, `layers` and `picks`.
+A saved character is a file too, with five words of its own: `base`, `about`, `values`, `layers` and `picks`.
 See [Character files](#character-files).
 
 ## The idea
@@ -27,6 +27,7 @@ See [Character files](#character-files).
 ### A character keeps only decisions
 
 A character keeps what the player decided: the numbers they typed in, the layers they took and the choices they made.
+It also keeps what the player wrote about it, like its name: a text, which no rule reads.
 A [character file](#character-files) holds exactly that.
 A **layer** is anything a character can have: a race, a class level, a feat, an item.
 Each layer says what it does to the sheet. A layer can be taken off again: an armor is a layer only while it is worn.
@@ -577,6 +578,11 @@ A character can be kept in a file. The file holds what the player decided, and n
 
 ```yaml
 base: Base
+about:
+  Name: Borin Flintbeard
+  Story: |
+    Born in the hills.
+    Left at sixteen.
 values:
   Strength: 16
   Dexterity: 12
@@ -605,6 +611,7 @@ picks:
 | Keyword | What it holds |
 |---|---|
 | `base` | The name of the base layer. Always written. |
+| `about` | What the player wrote about the character, as `name: text`: its name, its story. The player picks the names. |
 | `values` | The numbers the player typed in, by the name of the value. |
 | `layers` | The layers the character got, in the order it got them. A layer it has twice is written twice. A layer picked for a choice is not here: it is under `picks`. |
 | `picks` | The answers to choices: the layer that asks, then the name of the choice, then the layer picked or a list of them. |
@@ -612,6 +619,9 @@ picks:
 The sheet is not in the file. Reading the file works the sheet out again, with the rules as they are then:
 change a rule, and every saved character follows.
 
+- A text under `about` is kept and shown, and no rule reads it: the sheet is the same with it or without it.
+  What a rule depends on is a number under `values` or a [choice](#choices), which offers a list and refuses a name it does not have.
+- A text is never a number: `Age: 42` under `about` is the text `42`. A text of several lines is written after a `|`.
 - The layer that asks is written as its choices name it: `Fighter 1`, or `Champion with Fighter 10` for a part.
 - The answers can come in any order. The answer to a choice of a picked layer waits for the pick that brings the choice.
 - An answer that no longer fits is read as it is, and its choice is open.

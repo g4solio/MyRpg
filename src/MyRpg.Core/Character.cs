@@ -47,7 +47,16 @@ public class Character
     public int PicksAsked(Choice choice)
     {
         var reader = new SheetReader(Sheet);
-        var count = choice.Pick(reader);
+        var count = 0.0;
+
+        try
+        {
+            count = choice.Pick(reader);
+        }
+        // As for a rule: a failure after reading a value nothing defines is reported as that read, just below.
+        catch (Exception) when (reader.UndefinedReads(choice.Source, choice.Name).Any())
+        {
+        }
 
         var undefinedReads = reader.UndefinedReads(choice.Source, choice.Name).ToList();
         if (undefinedReads.Count > 0)

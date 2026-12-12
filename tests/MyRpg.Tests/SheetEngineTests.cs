@@ -220,6 +220,129 @@ public class SheetEngineTests
             .Which.StillChanging.Should().Equal("Constitution");
     }
 
+    [TestCase("Sign(Hp / Level)", 1)]
+    [TestCase("Round(Hp, Level / Hp)", 20)]
+    [TestCase("(Hp / Level) & 1", 1)]
+    public void FormulaThatFailsOnlyBeforeTheSheetSettlesIsWorkedOut(string formula, double result)
+    {
+        var rules = Rulebook.Parse($"""
+            name: Base
+            sheet:
+              Level: 4
+              Hp: 20
+              Trend: {formula}
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Sheet["Trend"].Should().Be(result, "the first pass reads Hp and Level as 0, the finished sheet does not");
+    }
+
+    [Test]
+    public void FormulaThatStillFailsOnTheSettledSheetIsAnError()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+              Hp: 0
+              Trend: Sign(Hp / Level)
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        // Whatever the formula throws: the message is all this test holds on to.
+        character.Invoking(c => c.Sheet).Should().Throw<Exception>().WithMessage("*Not-a-Number*");
+    }
+
+    [Test]
+    public void FailureAfterReadingAValueNothingDefinesIsReportedAsThatRead()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 4
+              Luck: Round(Level, 10 / Missing)
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Base (Luck: add Round(Level, 10 / Missing)) reads 'Missing', which nothing defines.");
+    }
+
+    [Test]
+    public void FailureIsNotHiddenByTheRuleThatReadsItsValue()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 4
+              Mood: Luck + 1
+              Luck: flor(Level / 2)
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet).Should().Throw<Exception>()
+            .WithMessage("*flor*", "Luck has a rule, so 'nothing defines Luck' would send the author the wrong way");
+    }
+
+    [Test]
+    public void RuleThatFailsHalfwayGivesNothingInThatPass()
+    {
+        var character = new Character(new Layer("Base", [new ConstantRule("Luck", 0), new GivesThenFails()]));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<InvalidOperationException>()
+            .WithMessage("No luck.", "the +1 of a pass in which the rule failed is not kept, so Luck stays 0");
+    }
+
+    // Gives Luck +1, then fails unless Luck is there already.
+    private sealed record GivesThenFails : IRule
+    {
+        public IEnumerable<Change> Apply(SheetReader sheet)
+        {
+            yield return new Change("Luck", Operation.Add, 1);
+
+            if (sheet["Luck"] == 0)
+                throw new InvalidOperationException("No luck.");
+        }
+    }
+
+    [TestCase("Sqrt(-1)")]
+    [TestCase("Level % 0")]
+    public void AmountThatIsNotANumberIsAnError(string formula)
+    {
+        var rules = Rulebook.Parse($"""
+            name: Base
+            sheet:
+              Level: 4
+              Luck: {formula}
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<NotFiniteNumberException>()
+            .WithMessage($"Base (Luck: add {formula}) gives 'Luck' an amount that is not a number.");
+    }
+
+    [Test]
+    public void InfiniteAmountIsAnError()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 0
+              Share: 100 / Level
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<NotFiniteNumberException>()
+            .WithMessage("Base (Share: add 100 / Level) gives 'Share' an infinite amount.");
+
+        character.Set("Level", 4);
+        character.Sheet["Share"].Should().Be(25, "the first pass still reads Level as 0, and that is no mistake");
+    }
+
     [Test]
     public void ReadingAValueNothingDefinesIsAnError()
     {
@@ -326,5 +449,22 @@ public class SheetEngineTests
         character.Invoking(c => c.Sheet)
             .Should().Throw<UndefinedValueException>()
             .WithMessage("Base (Strength is at most 20) reads 'Strenght', which nothing defines.");
+    }
+
+    [Test]
+    public void CheckThatFailsAfterReadingAValueNothingDefinesIsReportedAsThatRead()
+    {
+        var rules = Rulebook.Parse("""
+            name: Base
+            sheet:
+              Level: 4
+            checks:
+              Lucky: Round(Level, 10 / Missing) > 0
+            """);
+        var character = new Character(rules.Layer("Base"));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Base (Lucky) reads 'Missing', which nothing defines.");
     }
 }

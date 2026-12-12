@@ -9,6 +9,8 @@ namespace MyRpg.Rules;
 /// A character as text, to keep in a file: what the player decided, and nothing the rules work out.
 /// <code>
 /// base: Base
+/// about:
+///   Name: Borin Flintbeard
 /// values:
 ///   Strength: 16
 /// layers:
@@ -26,6 +28,7 @@ public static class CharacterFile
 {
     // The words of a character file.
     private const string Base = "base";
+    private const string About = "about";
     private const string Values = "values";
     private const string Layers = "layers";
     private const string Picks = "picks";
@@ -33,10 +36,13 @@ public static class CharacterFile
     // What a mistake names as its file: the text does not say where it was kept.
     private const string NoFile = "character";
 
-    /// <summary>Writes what the player decided: the base layer, the numbers, the layers and the picks.</summary>
+    /// <summary>Writes what the player decided: the base layer, the texts, the numbers, the layers and the picks.</summary>
     public static string Write(Character character)
     {
         var file = new OrderedDictionary<string, object> { [Base] = character.BaseLayer.Name };
+
+        if (character.About.Count > 0)
+            file[About] = character.About;
 
         if (character.Entered.Count > 0)
             file[Values] = character.Entered;
@@ -95,8 +101,12 @@ public static class CharacterFile
             if (documents.Count != 1)
                 throw new RuleFileException(NoFile, 1, "expected one character.");
 
-            var file = Mapping(documents[0], Base, Values, Layers, Picks);
+            var file = Mapping(documents[0], Base, About, Values, Layers, Picks);
             var character = new Character(Layer(Required(file, Base)));
+
+            if (file.Children.TryGetValue(About, out var about))
+                foreach (var (name, text) in Mapping(about).Children)
+                    character.Describe(Text(name), Text(text));
 
             if (file.Children.TryGetValue(Values, out var values))
                 foreach (var (value, amount) in Mapping(values).Children)

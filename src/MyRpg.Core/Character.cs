@@ -5,12 +5,14 @@ namespace MyRpg.Core;
 /// <summary>
 /// What the player decided: the numbers they entered, the layers they picked and the choices they made.
 /// Nothing else is kept; the sheet is always worked out again from these.
+/// What the player wrote about the character, like its name, is kept too, and no rule reads it.
 /// </summary>
 public class Character
 {
     /// <summary>The name of the layer that holds the numbers the player typed in, as the steps of a value show it.</summary>
     public const string Player = "Player";
 
+    private readonly OrderedDictionary<string, string> _about = new();
     private readonly OrderedDictionary<string, double> _entered = new();
     private readonly List<Layer> _layers = new();
     private readonly Dictionary<(string Source, string Name), IReadOnlyList<Layer>> _picks = new();
@@ -24,6 +26,9 @@ public class Character
 
     /// <summary>The layer that says where every value starts.</summary>
     public Layer BaseLayer { get; }
+
+    /// <summary>The texts the player wrote about the character, in the order each one was first written.</summary>
+    public IReadOnlyDictionary<string, string> About => _about;
 
     /// <summary>The numbers the player typed in, in the order each one was first typed.</summary>
     public IReadOnlyDictionary<string, double> Entered => _entered;
@@ -69,6 +74,24 @@ public class Character
                 "the number of picks must be a whole number, starting from 0.");
 
         return (int)count;
+    }
+
+    /// <summary>
+    /// A text the player writes about the character, like its name. It is kept and shown, and no rule reads it:
+    /// the sheet stays as it is. An empty text takes the text away.
+    /// </summary>
+    public void Describe(string name, string text)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+
+        if (text.Length == 0)
+        {
+            _about.Remove(name);
+            return;
+        }
+
+        // A file gives the lines of a text back ending the same way on every machine, so they are kept that way.
+        _about[name] = text.ReplaceLineEndings("\n");
     }
 
     /// <summary>A number the player types in, like an ability score.</summary>

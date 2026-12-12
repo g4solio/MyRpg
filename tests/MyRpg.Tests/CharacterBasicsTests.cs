@@ -137,6 +137,44 @@ public class CharacterBasicsTests
     }
 
     [Test]
+    public void TextAboutTheCharacterIsKeptAndIsNoValueOfTheSheet()
+    {
+        _character.Describe("Name", "Brena");
+        _character.Describe("Alignment", "Lawful Good");
+        _character.Describe("Name", "Brena of the Hills");
+
+        _character.About.Select(text => $"{text.Key}: {text.Value}")
+            .Should().Equal("Name: Brena of the Hills", "Alignment: Lawful Good");
+        _character.Sheet.Defines("Name").Should().BeFalse("no rule reads a text");
+    }
+
+    [Test]
+    public void EmptyTextTakesTheTextAway()
+    {
+        _character.Describe("Name", "Brena");
+
+        _character.Describe("Name", "");
+
+        _character.About.Should().BeEmpty();
+    }
+
+    [Test]
+    public void LinesOfATextEndTheSameOnEveryMachine()
+    {
+        _character.Describe("Story", "Born in the hills.\r\nLeft at sixteen.");
+
+        _character.About["Story"].Should().Be("Born in the hills.\nLeft at sixteen.", "a file gives the lines back this way");
+    }
+
+    [Test]
+    public void TextAboutTheCharacterNeedsAName()
+    {
+        var describing = () => _character.Describe("", "Brena");
+
+        describing.Should().Throw<ArgumentException>();
+    }
+
+    [Test]
     public void LayerCanBeTakenOff()
     {
         _character.Set("Constitution", 9);

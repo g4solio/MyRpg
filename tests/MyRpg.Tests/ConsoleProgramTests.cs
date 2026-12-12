@@ -9,6 +9,9 @@ public class ConsoleProgramTests
     // Too strong for the rules, with a shield and boots, and its two callings still to pick.
     private const string Guard = """
         base: Base
+        about:
+          Name: Odo
+          Post: The north gate
         values:
           Strength: 22
         layers:
@@ -71,6 +74,10 @@ public class ConsoleProgramTests
         run.ExitCode.Should().Be(0);
         run.Errors.Should().BeEmpty();
         Lines(run.Output).Should().Equal(Lines("""
+            About
+              Name  Odo
+              Post  The north gate
+
             Values
               Strength     22
               StrengthMod  6
@@ -276,7 +283,8 @@ public class ConsoleProgramTests
         var steps = Run(rules, fighter, "HP", "AC");
 
         sheet.Errors.Should().BeEmpty();
-        Lines(sheet.Output).Should().Contain("  Skills, for Fighter as first class: pick 2 of")
+        Lines(sheet.Output).Should().StartWith(["About", "  Name  Borin Flintbeard"])
+            .And.Contain("  Skills, for Fighter as first class: pick 2 of")
             .And.NotContain("Checks that fail");
         Lines(steps.Output).Should().Contain(["HP 44", "AC 17"]);
     }

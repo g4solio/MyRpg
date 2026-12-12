@@ -60,12 +60,15 @@ public class CharacterFileTests
     [Test]
     public void CharacterIsWrittenAsWhatThePlayerDecided()
     {
+        _priest.Describe("Name", "Brena");
         _priest.Set("Wisdom", 15.5);
         _priest.Add(_rules.Layer("Lantern"));
         _priest.Add(_rules.Layer("Lantern"));
 
         Lines(CharacterFile.Write(_priest)).Should().Equal(Lines("""
             base: Base
+            about:
+              Name: Brena
             values:
               Wisdom: 15.5
             layers:
@@ -103,6 +106,26 @@ public class CharacterFileTests
         copy.Sheet["Stealth"].Should().Be(2, "Scout was picked, and Stealth Training for it");
         copy.OpenChoices.Should().BeEmpty();
         CharacterFile.Write(copy).Should().Be(text);
+    }
+
+    [TestCase("Brena")]
+    [TestCase("Brena: the tall")]
+    [TestCase("42")]
+    [TestCase("true")]
+    [TestCase("~")]
+    [TestCase("# no comment")]
+    [TestCase("- no list")]
+    [TestCase("'single' and \"double\"")]
+    [TestCase("  kept with its spaces  ")]
+    [TestCase("Born in the hills.\nLeft at sixteen.")]
+    [TestCase("ends with a line\n")]
+    public void TextAboutTheCharacterIsReadBackAsItWasWritten(string text)
+    {
+        _priest.Describe("Story", text);
+
+        var copy = CharacterFile.Read(CharacterFile.Write(_priest), _rules);
+
+        copy.About["Story"].Should().Be(text);
     }
 
     [Test]
@@ -164,7 +187,9 @@ public class CharacterFileTests
     [TestCase("base: Base\n---\nbase: Base", "character, line 1: expected one character.")]
     [TestCase("layers: [Priest 1]", "character, line 1: 'base' is missing.")]
     [TestCase("base: Bse", "character, line 1: 'Bse' is no layer.")]
-    [TestCase("base: Base\nvalue: 1", "character, line 2: unknown key 'value'; expected one of: base, values, layers, picks.")]
+    [TestCase("base: Base\nvalue: 1",
+        "character, line 2: unknown key 'value'; expected one of: base, about, values, layers, picks.")]
+    [TestCase("base: Base\nabout:\n  Name: [Brena, the tall]", "character, line 3: expected a value here.")]
     [TestCase("base: Base\nvalues:\n  Wisdom: high", "character, line 3: expected a number here.")]
     [TestCase("base: Base\nvalues:\n  Wisdom: NaN", "character, line 3: expected a number here.")]
     [TestCase("base: Base\nlayers:\n  - Priset 1", "character, line 3: 'Priset 1' is no layer.")]

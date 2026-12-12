@@ -30,6 +30,9 @@ what the player decided, and no number of the sheet. The program works the sheet
 Most lines are left out here, where the `...` are:
 
 ```
+About
+  Name  Borin Flintbeard
+
 Values
   Level                        4
   ...
@@ -58,6 +61,7 @@ Still to choose
     Survival Proficiency
 ```
 
+- `About` holds what the player wrote about the character, like its name. No rule reads it.
 - `Values` holds every number of the sheet, in the order the rules first give them.
 - `Features` holds what the character can do, each with the layer that gives it.
 - `Still to choose` holds the choices to answer: how many layers to pick, and the layers on offer.

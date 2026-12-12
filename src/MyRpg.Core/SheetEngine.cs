@@ -1,9 +1,11 @@
+using System.Runtime.ExceptionServices;
+
 namespace MyRpg.Core;
 
 /// <summary>
 /// Builds a sheet by asking every rule again and again until the numbers stop changing.
 /// Each pass reads the sheet of the pass before, so a layer sees what any other layer adds,
-/// whatever their order.
+/// whatever their order. A rule is judged on the finished sheet only: what it does in an earlier pass is no mistake.
 /// </summary>
 public static class SheetEngine
 {
@@ -13,17 +15,16 @@ public static class SheetEngine
 
     public static Sheet Settle(IReadOnlyList<Layer> layers)
     {
-        // What the rules of the last pass read that nothing defines, then what the checks read.
-        var undefinedReads = new List<string>();
         var sheet = new Sheet();
         var passes = 0;
         IReadOnlyList<string> stillChanging;
+        Mistakes mistakes;
 
         do
         {
             var previous = sheet;
-            undefinedReads.Clear();
-            sheet = Pass(layers, previous, undefinedReads);
+            mistakes = new Mistakes();
+            sheet = Pass(layers, previous, mistakes);
             stillChanging = sheet.DifferencesWith(previous).ToList();
 
             if (stillChanging.Count > 0 && ++passes == MaxPasses)
@@ -33,18 +34,40 @@ public static class SheetEngine
         // so every pass after it would be identical.
         while (stillChanging.Count > 0);
 
-        sheet.FailedChecks = FailedChecks(layers, sheet, undefinedReads);
+        // The mistakes left are those of the last pass, the one that read the sheet as it ends up.
+        // A rule that failed comes first: it gave none of its values, so another rule may read one as undefined.
+        if (mistakes.Failure != null)
+            ExceptionDispatchInfo.Throw(mistakes.Failure);
 
-        if (undefinedReads.Count > 0)
-            throw new UndefinedValueException(undefinedReads);
+        sheet.FailedChecks = FailedChecks(layers, sheet, mistakes.UndefinedReads);
+
+        // Undefined reads come before amounts that are no numbers: a value read as 0 can be what a rule divides by.
+        if (mistakes.UndefinedReads.Count > 0)
+            throw new UndefinedValueException(mistakes.UndefinedReads);
+
+        if (mistakes.NotNumbers.Count > 0)
+            throw new NotFiniteNumberException(string.Join(Environment.NewLine, mistakes.NotNumbers));
 
         sheet.Features = layers.SelectMany(layer => layer.Features).ToList();
         return sheet;
     }
 
+    // What one pass finds wrong with the rules. Only the last pass tells: before it the sheet is still in the making,
+    // and the first pass reads every value as 0, so a rule that is right can fail there, or divide by 0.
+    private sealed class Mistakes
+    {
+        // The first rule that failed without reading a value nothing defines.
+        public Exception? Failure { get; set; }
+
+        // What the rules read that nothing defines, then what the checks read.
+        public List<string> UndefinedReads { get; } = [];
+
+        // The amounts that are not a number, or infinite.
+        public List<string> NotNumbers { get; } = [];
+    }
+
     // Every rule reads the sheet of the pass before, and the next sheet is built from the changes they answer.
-    // What a rule reads that nothing defines goes to undefinedReads.
-    private static Sheet Pass(IReadOnlyList<Layer> layers, Sheet previous, List<string> undefinedReads)
+    private static Sheet Pass(IReadOnlyList<Layer> layers, Sheet previous, Mistakes mistakes)
     {
         var sheet = new Sheet();
 
@@ -52,15 +75,39 @@ public static class SheetEngine
         foreach (var rule in layer.Rules)
         {
             var reader = new SheetReader(previous);
+            IReadOnlyList<Change> changes = [];
 
-            foreach (var change in rule.Apply(reader))
+            try
+            {
+                // All the changes of the rule or none: one that fails after giving some gives nothing.
+                changes = rule.Apply(reader).ToList();
+            }
+            // A rule that fails changes nothing in this pass, and the work goes on.
+            // When it read a value nothing defines, that read is the mistake to report, not what came of it.
+            // ponytail: only the rule's own reads count. An undefined read that makes another rule fail,
+            // through a value in between, is still reported as that failure. Follow the reads back if it matters.
+            catch (Exception failure)
+            {
+                if (!reader.UndefinedReads(layer.Source, rule).Any())
+                    mistakes.Failure ??= failure;
+            }
+
+            foreach (var change in changes)
+            {
                 sheet.Add(change.Value, new Step(layer.Source, change.Operation, change.Amount, reader.Reads));
 
-            undefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
+                if (!double.IsFinite(change.Amount))
+                    mistakes.NotNumbers.Add($"{layer.Source} ({rule}) gives '{change.Value}' {NotANumber(change.Amount)}.");
+            }
+
+            mistakes.UndefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));
         }
 
         return sheet;
     }
+
+    private static string NotANumber(double amount) =>
+        double.IsNaN(amount) ? "an amount that is not a number" : "an infinite amount";
 
     // Checks come last: they look at the settled numbers and change none of them.
     // What a check reads that nothing defines goes to undefinedReads too.
@@ -73,8 +120,15 @@ public static class SheetEngine
         {
             var reader = new SheetReader(sheet);
 
-            if (!check.Holds(reader))
-                failed.Add(check);
+            try
+            {
+                if (!check.Holds(reader))
+                    failed.Add(check);
+            }
+            // As for a rule: a failure after reading a value nothing defines is reported as that read.
+            catch (Exception) when (reader.UndefinedReads(check.Source, check.Name).Any())
+            {
+            }
 
             undefinedReads.AddRange(reader.UndefinedReads(check.Source, check.Name));
         }

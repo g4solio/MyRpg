@@ -152,6 +152,7 @@ and wants to answer with a message and not a stack trace, meets all of these:
 | `IOException`, `UnauthorizedAccessException` | `Rulebook.Load`, and reading the character file | A folder or a file that cannot be opened. |
 | `RuleFileException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | A formula that can be read but cannot be worked out, like one that calls a function that does not exist. The message has the file and the line of the formula. |
 | `UndefinedValueException`, `SheetDidNotSettleException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | Rules that read a value no layer gives, or that do not settle. |
+| `NotFiniteNumberException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | A rule that gives an amount that is not a number, or an infinite one. |
 | `InvalidOperationException` | `OpenChoices`, `PicksAsked`, `Choose` | A choice that asks for a number of picks that is not whole, or below 0. |
 | `KeyNotFoundException` | `sheet[value]`, `rules.Layer(name)` | A name that is not there. |
 | `ArgumentException` | `Set`, `Remove`, `Choose`, `Restore` | A change the character refuses. |

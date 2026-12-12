@@ -53,7 +53,7 @@ monk.Remove(rules.Layer("Leather Armor"));
 | Member | What it does |
 |---|---|
 | `new Character(baseLayer)` | A character with nothing but the base layer, which says where every value starts. |
-| `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. An `ArgumentException` for infinity or not-a-number. |
+| `Set(value, amount)` | A number the player types in. It adds to where the base layer starts the value. Setting it again replaces it. An `ArgumentException` for an empty name, infinity or not-a-number. |
 | `Describe(name, text)` | A text the player writes about the character, like its name. No rule reads it, and the sheet stays as it is. Describing again replaces the text, and an empty text takes it away. Line ends are kept as `\n`. An `ArgumentException` for an empty name. |
 | `Add(layer)` | Gives the character a layer: a race, a class level, an item. The same layer can be added more than once. |
 | `Remove(layer)` | Takes off the last layer of that name that `Add` gave. An `ArgumentException` if there is none. |

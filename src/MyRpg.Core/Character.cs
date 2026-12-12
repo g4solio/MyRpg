@@ -97,6 +97,8 @@ public class Character
     /// <summary>A number the player types in, like an ability score.</summary>
     public void Set(string value, double amount)
     {
+        ArgumentException.ThrowIfNullOrEmpty(value);
+
         if (!double.IsFinite(amount))
             throw new ArgumentException($"'{value}' needs a finite number.");
 

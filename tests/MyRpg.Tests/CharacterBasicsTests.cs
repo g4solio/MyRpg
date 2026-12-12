@@ -137,6 +137,14 @@ public class CharacterBasicsTests
     }
 
     [Test]
+    public void NumberTypedInNeedsAName()
+    {
+        var typing = () => _character.Set("", 5);
+
+        typing.Should().Throw<ArgumentException>();
+    }
+
+    [Test]
     public void TextAboutTheCharacterIsKeptAndIsNoValueOfTheSheet()
     {
         _character.Describe("Name", "Brena");

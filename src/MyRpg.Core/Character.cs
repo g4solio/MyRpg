@@ -78,13 +78,13 @@ public class Character
 
     /// <summary>
     /// A text the player writes about the character, like its name. It is kept and shown, and no rule reads it:
-    /// the sheet stays as it is. An empty text takes the text away.
+    /// the sheet stays as it is. An empty text takes the text away, and a text of only spaces is empty.
     /// </summary>
     public void Describe(string name, string text)
     {
-        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        if (text.Length == 0)
+        if (string.IsNullOrWhiteSpace(text))
         {
             _about.Remove(name);
             return;
@@ -97,6 +97,8 @@ public class Character
     /// <summary>A number the player types in, like an ability score.</summary>
     public void Set(string value, double amount)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+
         if (!double.IsFinite(amount))
             throw new ArgumentException($"'{value}' needs a finite number.");
 

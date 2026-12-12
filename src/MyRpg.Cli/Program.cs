@@ -64,9 +64,7 @@ public static class Program
 
         return
         [
-            // ponytail: a text of several lines is printed as it is, so its later lines start at the margin.
-            // Indent them under the first once a character has a story worth reading here.
-            new("About", Columns(character.About.Select(text => new[] { text.Key, text.Value }))),
+            new("About", Columns(character.About.SelectMany(text => Rows(text.Key, text.Value)))),
             new("Values", Columns(sheet.Values.Select(value => new[] { value, Text(sheet[value]) }))),
             new("Features", sheet.Features.SelectMany(Lines).ToList()),
             new("Still to choose", character.OpenChoices.SelectMany(choice => Lines(choice, character, rules)).ToList()),
@@ -78,7 +76,15 @@ public static class Program
         new($"{value} {Text(sheet[value])}", Columns(sheet.Explain(value).Select(Cells)));
 
     private static string[] Lines(Feature feature) =>
-        [$"{feature.Name} ({feature.Source})", $"  {feature.Description}"];
+        [$"{feature.Name} ({feature.Source})", .. LinesOf(feature.Description).Select(line => $"  {line}")];
+
+    // A text of several lines takes a row for each line, so its later lines start under the first.
+    private static IEnumerable<string[]> Rows(string name, string text) =>
+        LinesOf(text).Select((line, index) => new[] { index == 0 ? name : "", line });
+
+    // The lines of a text can end the way of any machine.
+    // A text written with | ends with a line end, which prints no line.
+    private static string[] LinesOf(string text) => text.ReplaceLineEndings("\n").TrimEnd().Split('\n');
 
     // The picks of an answer that no longer fits are still on the sheet, so the line says them.
     private static IEnumerable<string> Lines(Choice choice, Character character, Rulebook rules)
@@ -119,16 +125,17 @@ public static class Program
         var widths = table[0].Select((_, column) => table.Max(row => row[column].Length)).ToList();
 
         return table
-            .Select(row => string.Join("  ", row.Select((cell, column) => cell.PadRight(widths[column]))).TrimEnd())
+            .Select(row => string.Join("  ", row.Select((cell, column) => cell.PadRight(widths[column]))))
             .ToList();
     }
 
     // A section with no line is left out. A blank line parts two sections.
+    // No line ends with spaces: an empty line of a text is printed empty, and so is the last cell of a row.
     private static void Print(TextWriter output, IEnumerable<Section> sections)
     {
         var blocks = sections
             .Where(section => section.Lines.Count > 0)
-            .Select(section => section.Lines.Select(line => $"  {line}").Prepend(section.Title))
+            .Select(section => section.Lines.Select(line => $"  {line}".TrimEnd()).Prepend(section.Title))
             .Select(lines => string.Join(Environment.NewLine, lines));
 
         output.WriteLine(string.Join(Environment.NewLine + Environment.NewLine, blocks));

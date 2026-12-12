@@ -48,8 +48,11 @@ internal abstract class YamlFile
     protected YamlNode Required(YamlMappingNode mapping, string key) =>
         mapping.Children.TryGetValue(key, out var node) ? node : throw Problem(mapping, $"'{key}' is missing.");
 
+    // Only spaces are nothing: no formula can read a name made of them.
     protected string Text(YamlNode node) =>
-        node is YamlScalarNode { Value: { Length: > 0 } text } ? text : throw Problem(node, "expected a value here.");
+        node is YamlScalarNode { Value: var text } && !string.IsNullOrWhiteSpace(text)
+            ? text
+            : throw Problem(node, "expected a value here.");
 
     protected RuleFileException Problem(YamlNode node, string problem) => new(FileName, node.Start.Line, problem);
 }

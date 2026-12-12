@@ -123,6 +123,96 @@ public class ConsoleProgramTests
     }
 
     [Test]
+    public void LaterLinesOfATextStartUnderTheFirst()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            about:
+              Name: Odo
+              Story: |
+                Born in the hills.
+                Left at sixteen.
+              Post: The north gate
+            """));
+
+        Lines(run.Output).Should().StartWith(Lines("""
+            About
+              Name   Odo
+              Story  Born in the hills.
+                     Left at sixteen.
+              Post   The north gate
+            """), "the line end a text written with | ends with prints no empty line");
+    }
+
+    [Test]
+    public void LaterLinesOfADescriptionStartUnderTheFirst()
+    {
+        File.WriteAllText(Path.Combine(_rules, "horn.yml"), """
+            name: Horn
+            features:
+              Call: |
+                Blow it, and the guards come.
+                Once a day.
+              Rally: Friends near you stand fast.
+            """);
+
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Horn
+            """));
+
+        Lines(run.Output).Should().ContainInConsecutiveOrder(Lines("""
+            Features
+              Call (Horn)
+                Blow it, and the guards come.
+                Once a day.
+              Rally (Horn)
+                Friends near you stand fast.
+            """), "the line end a text written with | ends with prints no empty line");
+    }
+
+    [Test]
+    public void EmptyLineOfATextIsPrintedEmpty()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            about:
+              Story: |
+                Born in the hills.
+
+                Left at sixteen.
+            """));
+
+        Lines(run.Output).Should().StartWith(Lines("""
+            About
+              Story  Born in the hills.
+
+                     Left at sixteen.
+            """), "no line is printed with spaces at its end");
+    }
+
+    [Test]
+    public void DescriptionWhoseLinesEndAsOnWindowsIsPrintedLineByLine()
+    {
+        File.WriteAllText(Path.Combine(_rules, "horn.yml"), """
+            name: Horn
+            features:
+              Call: "Blow it.\r\nOnce a day."
+            """);
+
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Horn
+            """));
+
+        run.Output.Split(Environment.NewLine).Should().ContainInConsecutiveOrder(
+            ["  Call (Horn)", "    Blow it.", "    Once a day."],
+            "the carriage return of the text is not printed");
+    }
+
+    [Test]
     public void ChoiceWhoseAnswerNoLongerFitsIsPrintedWithItsPicks()
     {
         var run = Run(_rules, CharacterFileWith("""

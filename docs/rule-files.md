@@ -669,7 +669,7 @@ base.yml, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.
 | A formula that cannot be read | `'10 +' is not a valid formula.` |
 | A description with a `{` that is not closed, a `}` that was not opened, or braces inside braces | `'{' and '}' go in pairs around a formula.` |
 | A list, or a single value, where `name: value` lines belong | `expected 'name: value' lines here.` |
-| Nothing where a value belongs | `expected a value here.` |
+| Nothing, or only spaces, where a name or a value belongs | `expected a value here.` |
 | `stacks` that is not `true` or `false` | `expected true or false here.` |
 | A level that is not a whole number from 1 | `a level must be a number, starting from 1.` |
 | One level written twice, as `1` and as `01` | `level 1 is written twice.` |

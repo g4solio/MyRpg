@@ -285,6 +285,28 @@ public class SheetEngineTests
             .WithMessage("*flor*", "Luck has a rule, so 'nothing defines Luck' would send the author the wrong way");
     }
 
+    [Test]
+    public void RuleThatFailsHalfwayGivesNothingInThatPass()
+    {
+        var character = new Character(new Layer("Base", [new ConstantRule("Luck", 0), new GivesThenFails()]));
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<InvalidOperationException>()
+            .WithMessage("No luck.", "the +1 of a pass in which the rule failed is not kept, so Luck stays 0");
+    }
+
+    // Gives Luck +1, then fails unless Luck is there already.
+    private sealed record GivesThenFails : IRule
+    {
+        public IEnumerable<Change> Apply(SheetReader sheet)
+        {
+            yield return new Change("Luck", Operation.Add, 1);
+
+            if (sheet["Luck"] == 0)
+                throw new InvalidOperationException("No luck.");
+        }
+    }
+
     [TestCase("Sqrt(-1)")]
     [TestCase("Level % 0")]
     public void AmountThatIsNotANumberIsAnError(string formula)

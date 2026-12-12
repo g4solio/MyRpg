@@ -75,16 +75,12 @@ public static class SheetEngine
         foreach (var rule in layer.Rules)
         {
             var reader = new SheetReader(previous);
+            IReadOnlyList<Change> changes = [];
 
             try
             {
-                foreach (var change in rule.Apply(reader))
-                {
-                    sheet.Add(change.Value, new Step(layer.Source, change.Operation, change.Amount, reader.Reads));
-
-                    if (!double.IsFinite(change.Amount))
-                        mistakes.NotNumbers.Add($"{layer.Source} ({rule}) gives '{change.Value}' {NotANumber(change.Amount)}.");
-                }
+                // All the changes of the rule or none: one that fails after giving some gives nothing.
+                changes = rule.Apply(reader).ToList();
             }
             // A rule that fails changes nothing in this pass, and the work goes on.
             // When it read a value nothing defines, that read is the mistake to report, not what came of it.
@@ -94,6 +90,14 @@ public static class SheetEngine
             {
                 if (!reader.UndefinedReads(layer.Source, rule).Any())
                     mistakes.Failure ??= failure;
+            }
+
+            foreach (var change in changes)
+            {
+                sheet.Add(change.Value, new Step(layer.Source, change.Operation, change.Amount, reader.Reads));
+
+                if (!double.IsFinite(change.Amount))
+                    mistakes.NotNumbers.Add($"{layer.Source} ({rule}) gives '{change.Value}' {NotANumber(change.Amount)}.");
             }
 
             mistakes.UndefinedReads.AddRange(reader.UndefinedReads(layer.Source, rule));

@@ -171,6 +171,7 @@ public class MonkTests
         monk.FeatureNames().Should().ContainInOrder("Ki-Empowered Strikes", "Wholeness of Body");
         monk.Sheet["WholenessOfBodyHealing"].Should().Be(18, "3 * 6 levels");
         monk.Sheet.Explain("WholenessOfBodyHealing").Single().Source.Should().Be("Way of the Open Hand with Monk 6");
+        monk.DescriptionOf("Wholeness of Body").Should().StartWith("As an action, regain 18 hit points.");
 
         var master = Monk(17);
         master.Choose(tradition, rules.Layer("Way of the Open Hand"));
@@ -187,6 +188,18 @@ public class MonkTests
 
         Monk(2).Sheet.Features
             .Should().Contain(feature => feature.Name == "Flurry of Blows" && feature.Source == "Monk 2");
+    }
+
+    [Test]
+    public void FeaturesSayTheirNumbers()
+    {
+        var monk = Monk(4);
+        monk.Set("Dexterity", 16);
+
+        monk.DescriptionOf("Slow Fall").Should().Be("Use your reaction to reduce falling damage by 20.");
+        monk.DescriptionOf("Deflect Missiles").Should().StartWith(
+            "Use your reaction to reduce the damage of a ranged weapon attack that hits you by 1d10 + 7.",
+            "3 of Dexterity and 4 levels");
     }
 
     private static Character Monk(int level)

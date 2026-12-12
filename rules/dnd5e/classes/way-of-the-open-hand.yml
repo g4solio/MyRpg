@@ -12,7 +12,7 @@ with:
     sheet:
       WholenessOfBodyHealing: 3 * MonkLevel
     features:
-      Wholeness of Body: As an action, regain hit points equal to three times your monk level. Once per long rest.
+      Wholeness of Body: As an action, regain {WholenessOfBodyHealing} hit points. Once per long rest.
 
   Monk 11:
     sheet:

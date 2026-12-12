@@ -40,6 +40,7 @@ public static class SheetEngine
             ExceptionDispatchInfo.Throw(mistakes.Failure);
 
         sheet.FailedChecks = FailedChecks(layers, sheet, mistakes.UndefinedReads);
+        sheet.Features = Features(layers, sheet, mistakes.UndefinedReads);
 
         // Undefined reads come before amounts that are no numbers: a value read as 0 can be what a rule divides by.
         if (mistakes.UndefinedReads.Count > 0)
@@ -48,7 +49,6 @@ public static class SheetEngine
         if (mistakes.NotNumbers.Count > 0)
             throw new NotFiniteNumberException(string.Join(Environment.NewLine, mistakes.NotNumbers));
 
-        sheet.Features = layers.SelectMany(layer => layer.Features).ToList();
         return sheet;
     }
 
@@ -134,5 +134,30 @@ public static class SheetEngine
         }
 
         return failed;
+    }
+
+    // Descriptions are worked out last too, like the checks: on the settled numbers, changing none of them.
+    // What a description reads that nothing defines goes to undefinedReads too.
+    private static IReadOnlyList<Feature> Features(IReadOnlyList<Layer> layers, Sheet sheet, List<string> undefinedReads)
+    {
+        var features = new List<Feature>();
+
+        foreach (var feature in layers.SelectMany(layer => layer.Features))
+        {
+            var reader = new SheetReader(sheet);
+
+            try
+            {
+                features.Add(feature.Describe == null ? feature : feature with { Description = feature.Describe(reader) });
+            }
+            // As for a rule: a failure after reading a value nothing defines is reported as that read.
+            catch (Exception) when (reader.UndefinedReads(feature.Source, feature.Name).Any())
+            {
+            }
+
+            undefinedReads.AddRange(reader.UndefinedReads(feature.Source, feature.Name));
+        }
+
+        return features;
     }
 }

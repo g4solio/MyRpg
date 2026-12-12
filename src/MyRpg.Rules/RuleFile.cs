@@ -104,8 +104,15 @@ internal class RuleFile : YamlFile
 
     private IReadOnlyList<Feature> Features(YamlNode features, string source) =>
         Mapping(features).Children
-            .Select(line => new Feature(Text(line.Key), Text(line.Value), source))
+            .Select(line => Feature(Text(line.Key), line.Value, source))
             .ToList();
+
+    // A description can hold formulas in braces, which wait for a sheet to be worked out on.
+    private Feature Feature(string name, YamlNode description, string source) =>
+        new(name, Text(description), source)
+        {
+            Describe = new FormulaText(Text(description), FileName, description.Start.Line).On,
+        };
 
     private IReadOnlyList<Check> Checks(YamlNode checks, string source) =>
         Mapping(checks).Children

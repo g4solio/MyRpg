@@ -156,17 +156,7 @@ internal class RuleFile : YamlFile
         return new FormulaRule(value, Keywords.Operations[Text(operation)], Formula(amount), condition);
     }
 
-    private Formula Formula(YamlNode node)
-    {
-        try
-        {
-            return new Formula(Text(node));
-        }
-        catch (FormatException problem)
-        {
-            throw Problem(node, problem.Message);
-        }
-    }
+    private Formula Formula(YamlNode node) => new(Text(node), FileName, node.Start.Line);
 
     private bool TrueOrFalse(YamlNode node) =>
         bool.TryParse(Text(node), out var answer) ? answer : throw Problem(node, "expected true or false here.");

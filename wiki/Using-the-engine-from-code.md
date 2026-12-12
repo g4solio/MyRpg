@@ -150,6 +150,7 @@ and wants to answer with a message and not a stack trace, meets all of these:
 | `RuleFileException` | `Rulebook.Load`, `Rulebook.Parse`, `CharacterFile.Read` | A mistake in a file, with its line. `Load` names the file, from the rulebook folder. `Parse` names `rules` and `Read` names `character`: they are given text, so the message cannot tell which file it was. |
 | `ArgumentException` | `Rulebook.Load`, `Rulebook.Parse` | Two layers of one name, or a name that leads to no layer. |
 | `IOException`, `UnauthorizedAccessException` | `Rulebook.Load`, and reading the character file | A folder or a file that cannot be opened. |
+| `RuleFileException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | A formula that can be read but cannot be worked out, like one that calls a function that does not exist. The message has the file and the line of the formula. |
 | `UndefinedValueException`, `SheetDidNotSettleException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | Rules that read a value no layer gives, or that do not settle. |
 | `NotFiniteNumberException` | `Sheet`, `OpenChoices`, `PicksAsked`, `Choose` | A rule that gives an amount that is not a number, or an infinite one. |
 | `InvalidOperationException` | `OpenChoices`, `PicksAsked`, `Choose` | A choice that asks for a number of picks that is not whole, or below 0. |
@@ -160,8 +161,6 @@ and wants to answer with a message and not a stack trace, meets all of these:
   So `Load` passing does not mean the sheet will: read `Sheet` inside the same `try`.
 - `OpenChoices` is worked out as it is walked, not when it is read. Walk it inside the `try` too,
   or keep it there as a list: `character.OpenChoices.ToList()`.
-- A formula that can be read but cannot be worked out, like one that calls a function that does not exist,
-  throws what NCalc, the formula library, throws, with no file and no layer in its message.
 - The console program catches every exception and prints its message. A program that has more to lose catches these by name.
 
 ## Layers written in C#

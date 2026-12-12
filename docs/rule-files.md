@@ -664,6 +664,10 @@ When a sheet is worked out:
 | A rule gives an amount that is not a number, like `0 / 0` or `Sqrt(-1)` | `Base (Luck: add Sqrt(-1)) gives 'Luck' an amount that is not a number.` |
 | A rule gives an infinite amount, like `1 / 0` | `Base (Share: add 100 / Level) gives 'Share' an infinite amount.` |
 | The sheet does not stop changing | `The sheet did not settle after 20 passes. Still changing: HP. A rule probably adds back a value it reads.` |
+| A formula that can be read but not worked out, like one with a function that does not exist | `base.yml, line 12: 'flor(Level / 2)' cannot be worked out: Function not found. Name: flor` |
+
+The last one names the file and the line of the formula, and ends with what the formula library says.
+A formula of a check and of a `pick` is reported the same way.
 
 When the choices of a character are looked at:
 

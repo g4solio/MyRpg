@@ -45,7 +45,7 @@ levels:
         from: Fighting Style
     features:
       Fighting Style: You adopt one style of fighting as your specialty.
-      Second Wind: As a bonus action, regain 1d10 + your fighter level hit points. Once per short or long rest.
+      Second Wind: As a bonus action, regain 1d10 + {FighterLevel} hit points. Once per short or long rest.
 
   2:
     sheet:

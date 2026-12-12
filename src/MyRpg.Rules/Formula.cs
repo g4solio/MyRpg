@@ -6,6 +6,7 @@ namespace MyRpg.Rules;
 
 /// <summary>
 /// A formula from a rule file, like "10 + DexterityMod" or "Level >= 2".
+/// It gives a number, a yes or a no, or what a text says in its place.
 /// Names are values of the sheet; floor, ceiling, min, max and the like are available.
 /// It keeps the file and the line it is written at, to name them when something is wrong with it.
 /// </summary>
@@ -28,6 +29,9 @@ public class Formula
     public double Number(SheetReader sheet) => WorkOut(sheet, Convert.ToDouble);
 
     public bool IsTrue(SheetReader sheet) => WorkOut(sheet, Convert.ToBoolean);
+
+    /// <summary>What the formula gives, as a text shows it: a number, or a word the formula chose.</summary>
+    public string Text(SheetReader sheet) => WorkOut(sheet, (result, culture) => Convert.ToString(result, culture) ?? "");
 
     public override string ToString() => _text;
 

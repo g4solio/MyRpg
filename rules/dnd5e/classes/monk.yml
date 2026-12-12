@@ -69,7 +69,7 @@ levels:
         from: Monastic Tradition
     features:
       Monastic Tradition: You commit to a monastic tradition. It grants features at levels 3, 6, 11 and 17.
-      Deflect Missiles: Use your reaction to reduce the damage of a ranged weapon attack that hits you by 1d10 + your Dexterity modifier + your monk level. If that brings it to 0 you catch the missile, and can spend 1 ki point to throw it back.
+      Deflect Missiles: Use your reaction to reduce the damage of a ranged weapon attack that hits you by 1d10 + {DexterityMod + MonkLevel}. If that brings it to 0 you catch the missile, and can spend 1 ki point to throw it back.
 
   4:
     sheet:
@@ -80,7 +80,7 @@ levels:
         from: Ability Increase
     features:
       Ability Score Improvement: Increase one ability score by 2, or two ability scores by 1, up to 20.
-      Slow Fall: Use your reaction to reduce falling damage by five times your monk level.
+      Slow Fall: Use your reaction to reduce falling damage by {SlowFallReduction}.
 
   5:
     sheet:

@@ -8,7 +8,7 @@ The rules of a game are plain YAML files. This page holds the ideas behind them 
 | [`sheet`](#values) | a layer, a level, a part | What the layer does to the values of the sheet. |
 | [`add`, `at_least`, `at_most`](#operations) | a line of `sheet` | What to do to the value. |
 | [`if`](#conditions) | a line of `sheet` | When the line counts. |
-| [`features`](#features) | a layer, a level, a part | What the character can do, in words. |
+| [`features`](#features) | a layer, a level, a part | What the character can do, in words. The words can hold formulas in `{ }`. |
 | [`checks`](#checks) | a layer, a level, a part | What the rules ask of the character. |
 | [`choose`](#choices) | a layer, a level, a part | What the player picks. |
 | [`pick`, `from`](#choices) | a choice | How many layers, as a number or a [formula](#how-many-to-pick), and out of which. |
@@ -198,7 +198,26 @@ features:
   Flurry of Blows: After the Attack action, spend 1 ki point to make two unarmed strikes as a bonus action.
 ```
 
-Put the description in quotes when it holds a colon followed by a space.
+A description can hold [formulas](#formulas) in braces. Each one is worked out on the finished sheet and written in its place:
+
+```yaml
+features:
+  Second Wind: As a bonus action, regain 1d10 + {FighterLevel} hit points.
+  Slow Fall: Use your reaction to reduce falling damage by {5 * MonkLevel}.
+  Standing: "{if(Honor > 0, 'Trusted', 'Watched')} by the guild."
+```
+
+```
+  what the file says                    the sheet, at Fighter level 4
+  regain 1d10 + {FighterLevel} ...  ==> regain 1d10 + 4 ...
+```
+
+- A formula can give a word, written between `'`, as the last one does. The rules still read the number, `Honor`:
+  no rule reads a description.
+- A description is worked out last, like a [check](#checks): it reads the finished numbers and changes none of them.
+- A number is written as it is, `4` or `0.5`. Round it in the formula where the text wants it whole: `{floor(Level / 2)}`.
+- `{` and `}` always go in pairs around a formula, so a description cannot show a brace.
+- Put the description in quotes when it holds a colon followed by a space, or when it starts with `{`.
 
 ## Checks
 
@@ -648,6 +667,7 @@ base.yml, line 3: unknown key 'ad'; expected one of: add, at_least, at_most, if.
 | A key that is missing | `'name' is missing.` |
 | A line of `sheet` with no operation, or two | `expected exactly one of: add, at_least, at_most.` |
 | A formula that cannot be read | `'10 +' is not a valid formula.` |
+| A description with a `{` that is not closed, a `}` that was not opened, or braces inside braces | `'{' and '}' go in pairs around a formula.` |
 | A list, or a single value, where `name: value` lines belong | `expected 'name: value' lines here.` |
 | Nothing where a value belongs | `expected a value here.` |
 | `stacks` that is not `true` or `false` | `expected true or false here.` |
@@ -671,13 +691,14 @@ When a sheet is worked out:
 | The problem | What the message says |
 |---|---|
 | A rule or a check reads a value no layer gives | `Base (AC: add 10 + Dexterty) reads 'Dexterty', which nothing defines.` |
+| A description reads a value no layer gives | `Fighter 1 (Second Wind) reads 'FighterLvl', which nothing defines.` |
 | A rule gives an amount that is not a number, like `0 / 0` or `Sqrt(-1)` | `Base (Luck: add Sqrt(-1)) gives 'Luck' an amount that is not a number.` |
 | A rule gives an infinite amount, like `1 / 0` | `Base (Share: add 100 / Level) gives 'Share' an infinite amount.` |
 | The sheet does not stop changing | `The sheet did not settle after 20 passes. Still changing: HP. A rule probably adds back a value it reads.` |
 | A formula that can be read but not worked out, like one with a function that does not exist | `base.yml, line 12: 'flor(Level / 2)' cannot be worked out: Function not found. Name: flor` |
 
 The last one names the file and the line of the formula, and ends with what the formula library says.
-A formula of a check and of a `pick` is reported the same way.
+A formula of a check, of a `pick` and of a description is reported the same way.
 
 When the choices of a character are looked at:
 

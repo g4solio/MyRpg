@@ -106,6 +106,8 @@ Nothing else happens: the numbers stay as they are.
 ## 6. Features and choices
 
 The sheet lists the features of every layer, in the order of the stack, each with its layer.
+A description can hold formulas in braces, like `regain 1d10 + {FighterLevel} hit points`.
+They are worked out after the numbers have settled, like the checks, and change none of them.
 
 Choices are not part of the sheet. The character keeps the answers, and knows which choices are still open.
 A choice left open changes nothing: the sheet is worked out without the layers it would add.
@@ -114,7 +116,8 @@ A choice left open changes nothing: the sheet is worked out without the layers i
 
 These mistakes stop the work. They show the first time a sheet is worked out:
 
-- A rule or a check reads a value that no layer gives, most likely a typo. The message names the layer, the rule and the value.
+- A rule, a check or the description of a feature reads a value that no layer gives, most likely a typo.
+  The message names the layer, the rule and the value.
 - A rule gives an amount that is not a number, like `0 / 0`, or an infinite one, like `1 / 0`.
   The message names the layer, the rule and the value.
 - The sheet does not settle in 20 passes. The message names the values still changing.

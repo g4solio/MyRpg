@@ -1,0 +1,115 @@
+using System.Globalization;
+
+namespace MyRpg.Tests;
+
+/// <summary>What a feature says can follow the sheet, with formulas in braces: docs/rule-files.md, "Features".</summary>
+public class FeatureTests
+{
+    [Test]
+    public void DescriptionCanHoldFormulas()
+    {
+        var character = CharacterWith("Regain 1d10 + {Level} hit points, {Level * 2} after a rest.");
+        character.Set("Level", 4);
+
+        character.DescriptionOf("Second Wind").Should().Be("Regain 1d10 + 4 hit points, 8 after a rest.");
+
+        character.Set("Level", 5);
+
+        character.DescriptionOf("Second Wind")
+            .Should().Be("Regain 1d10 + 5 hit points, 10 after a rest.", "the description follows the sheet");
+    }
+
+    [TestCase(2, "Trusted by the guild.")]
+    [TestCase(-1, "Watched by the guild.")]
+    public void FormulaInADescriptionCanGiveAWord(int level, string description)
+    {
+        var character = CharacterWith("\"{if(Level > 0, 'Trusted', 'Watched')} by the guild.\"");
+        character.Set("Level", level);
+
+        character.DescriptionOf("Second Wind").Should().Be(description);
+    }
+
+    [Test]
+    public void DescriptionWithNoFormulaStaysAsWritten()
+    {
+        CharacterWith("Regain 1d10 hit points.").DescriptionOf("Second Wind").Should().Be("Regain 1d10 hit points.");
+    }
+
+    [Test]
+    public void NumberInADescriptionIsWrittenTheSameOnEveryMachine()
+    {
+        var machine = CultureInfo.CurrentCulture;
+        var withAComma = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        withAComma.NumberFormat.NumberDecimalSeparator = ",";
+        CultureInfo.CurrentCulture = withAComma;
+
+        try
+        {
+            var character = CharacterWith("An eighth of your level is {Level / 8}.");
+            character.Set("Level", 4);
+
+            character.DescriptionOf("Second Wind")
+                .Should().Be("An eighth of your level is 0.5.", "a machine that writes 0,5 writes a point too");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = machine;
+        }
+    }
+
+    [TestCase("Regain {Level hit points.", "rules, line 5: '{' and '}' go in pairs around a formula.")]
+    [TestCase("Regain Level} hit points.", "rules, line 5: '{' and '}' go in pairs around a formula.")]
+    [TestCase("Regain {max(Level, {Level})} hit points.", "rules, line 5: '{' and '}' go in pairs around a formula.")]
+    [TestCase("Regain {Level +} hit points.", "rules, line 5: 'Level +' is not a valid formula.")]
+    [TestCase("Regain {} hit points.", "rules, line 5: '' is not a valid formula.")]
+    public void MistakeInADescriptionIsReportedWithItsLineAsTheRulesAreRead(string description, string problem)
+    {
+        var reading = () => CharacterWith(description);
+
+        reading.Should().Throw<RuleFileException>().WithMessage(problem);
+    }
+
+    [Test]
+    public void DescriptionReadingAValueNothingDefinesIsAnError()
+    {
+        var character = CharacterWith("Regain 1d10 + {Levl} hit points.");
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Base (Second Wind) reads 'Levl', which nothing defines.");
+    }
+
+    [Test]
+    public void DescriptionThatCannotBeWorkedOutIsReportedWithItsLine()
+    {
+        var character = CharacterWith("Regain {flor(Level / 2)} hit points.");
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<RuleFileException>()
+            .WithMessage("rules, line 5: 'flor(Level / 2)' cannot be worked out: Function not found. Name: flor");
+    }
+
+    [Test]
+    public void DescriptionThatFailsAfterReadingAValueNothingDefinesIsReportedAsThatRead()
+    {
+        var character = CharacterWith("Regain {Round(Level, 10 / Missing)} hit points.");
+
+        character.Invoking(c => c.Sheet)
+            .Should().Throw<UndefinedValueException>()
+            .WithMessage("Base (Second Wind) reads 'Missing', which nothing defines.");
+    }
+
+    // A character of base rules with one value, Level, and one feature, Second Wind, on line 5.
+    private static Character CharacterWith(string description)
+    {
+        var rules = Rulebook.Parse($"""
+            name: Base
+            sheet:
+              Level: 0
+            features:
+              Second Wind: {description}
+            """);
+
+        return new Character(rules.Layer("Base"));
+    }
+}

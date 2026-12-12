@@ -167,6 +167,13 @@ public class FighterTests
         champion.Sheet["SurvivorHealing"].Should().Be(8, "5 + 3 Constitution");
     }
 
+    [Test]
+    public void SecondWindSaysHowMuchItHeals()
+    {
+        Fighter(1).DescriptionOf("Second Wind").Should().StartWith("As a bonus action, regain 1d10 + 1 hit points.");
+        Fighter(4).DescriptionOf("Second Wind").Should().StartWith("As a bonus action, regain 1d10 + 4 hit points.");
+    }
+
     private static Character Fighter(int level)
     {
         var rules = TestRulebook.Dnd5e();

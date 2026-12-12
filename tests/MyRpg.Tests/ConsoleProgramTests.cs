@@ -173,6 +173,46 @@ public class ConsoleProgramTests
     }
 
     [Test]
+    public void EmptyLineOfATextIsPrintedEmpty()
+    {
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            about:
+              Story: |
+                Born in the hills.
+
+                Left at sixteen.
+            """));
+
+        Lines(run.Output).Should().StartWith(Lines("""
+            About
+              Story  Born in the hills.
+
+                     Left at sixteen.
+            """), "no line is printed with spaces at its end");
+    }
+
+    [Test]
+    public void DescriptionWhoseLinesEndAsOnWindowsIsPrintedLineByLine()
+    {
+        File.WriteAllText(Path.Combine(_rules, "horn.yml"), """
+            name: Horn
+            features:
+              Call: "Blow it.\r\nOnce a day."
+            """);
+
+        var run = Run(_rules, CharacterFileWith("""
+            base: Base
+            layers:
+              - Horn
+            """));
+
+        run.Output.Split(Environment.NewLine).Should().ContainInConsecutiveOrder(
+            ["  Call (Horn)", "    Blow it.", "    Once a day."],
+            "the carriage return of the text is not printed");
+    }
+
+    [Test]
     public void ChoiceWhoseAnswerNoLongerFitsIsPrintedWithItsPicks()
     {
         var run = Run(_rules, CharacterFileWith("""

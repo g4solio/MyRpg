@@ -190,6 +190,8 @@ public class CharacterFileTests
     [TestCase("base: Base\nvalue: 1",
         "character, line 2: unknown key 'value'; expected one of: base, about, values, layers, picks.")]
     [TestCase("base: Base\nabout:\n  Name: [Brena, the tall]", "character, line 3: expected a value here.")]
+    [TestCase("base: Base\nabout:\n  Name: ' '", "character, line 3: expected a value here.")]
+    [TestCase("base: Base\nvalues:\n  ' ': 5", "character, line 3: expected a value here.")]
     [TestCase("base: Base\nvalues:\n  Wisdom: high", "character, line 3: expected a number here.")]
     [TestCase("base: Base\nvalues:\n  Wisdom: NaN", "character, line 3: expected a number here.")]
     [TestCase("base: Base\nlayers:\n  - Priset 1", "character, line 3: 'Priset 1' is no layer.")]

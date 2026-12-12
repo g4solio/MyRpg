@@ -136,12 +136,13 @@ public class CharacterBasicsTests
         typing.Should().Throw<ArgumentException>().WithMessage("'Dexterity' needs a finite number.");
     }
 
-    [Test]
-    public void NumberTypedInNeedsAName()
+    [TestCase("")]
+    [TestCase(" ")]
+    public void NumberTypedInNeedsAName(string name)
     {
-        var typing = () => _character.Set("", 5);
+        var typing = () => _character.Set(name, 5);
 
-        typing.Should().Throw<ArgumentException>();
+        typing.Should().Throw<ArgumentException>("no formula can read a name of only spaces");
     }
 
     [Test]
@@ -156,14 +157,15 @@ public class CharacterBasicsTests
         _character.Sheet.Defines("Name").Should().BeFalse("no rule reads a text");
     }
 
-    [Test]
-    public void EmptyTextTakesTheTextAway()
+    [TestCase("")]
+    [TestCase(" \n")]
+    public void EmptyTextTakesTheTextAway(string empty)
     {
         _character.Describe("Name", "Brena");
 
-        _character.Describe("Name", "");
+        _character.Describe("Name", empty);
 
-        _character.About.Should().BeEmpty();
+        _character.About.Should().BeEmpty("a text of only spaces and line ends is empty too");
     }
 
     [Test]
@@ -174,10 +176,11 @@ public class CharacterBasicsTests
         _character.About["Story"].Should().Be("Born in the hills.\nLeft at sixteen.", "a file gives the lines back this way");
     }
 
-    [Test]
-    public void TextAboutTheCharacterNeedsAName()
+    [TestCase("")]
+    [TestCase(" ")]
+    public void TextAboutTheCharacterNeedsAName(string name)
     {
-        var describing = () => _character.Describe("", "Brena");
+        var describing = () => _character.Describe(name, "Brena");
 
         describing.Should().Throw<ArgumentException>();
     }
